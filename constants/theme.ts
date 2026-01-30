@@ -1,41 +1,66 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Clean Slate - Zen color palette
+ * Soft, warm, calming colors that evoke peace and clarity
  */
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+// Zen color palette
+export const ZenColors = {
+  // Warm cream/yellow backgrounds
+  parchment: '#FDF6E3',      // Main background - soft warm cream
+  sand: '#F5EFDC',           // Slightly darker for subtle contrast
+
+  // Text colors - soft, not harsh black
+  ink: '#5C5347',            // Primary text - warm brown-gray
+  inkLight: '#8B8378',       // Secondary text - lighter
+  inkFaint: '#B8B0A3',       // Placeholder text - very light
+
+  // Accent - muted sage green for completion
+  sage: '#9CB4A3',           // Completion checkmark
+  sageFaint: '#D4E0D8',      // Subtle highlights
+
+  // For dark mode - still warm and calm
+  night: '#2C2A26',          // Dark background
+  nightLight: '#3D3A34',     // Dark surface
+  moonlight: '#E8E4DC',      // Light text on dark
+  moonlightFaint: '#9E9A92', // Secondary text on dark
+};
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    background: ZenColors.parchment,
+    surface: ZenColors.sand,
+    text: ZenColors.ink,
+    textSecondary: ZenColors.inkLight,
+    textFaint: ZenColors.inkFaint,
+    accent: ZenColors.sage,
+    accentFaint: ZenColors.sageFaint,
+    tint: ZenColors.sage,
+    icon: ZenColors.inkLight,
+    tabIconDefault: ZenColors.inkLight,
+    tabIconSelected: ZenColors.sage,
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    background: ZenColors.night,
+    surface: ZenColors.nightLight,
+    text: ZenColors.moonlight,
+    textSecondary: ZenColors.moonlightFaint,
+    textFaint: '#6B675F',
+    accent: ZenColors.sage,
+    accentFaint: '#4A5C50',
+    tint: ZenColors.sage,
+    icon: ZenColors.moonlightFaint,
+    tabIconDefault: ZenColors.moonlightFaint,
+    tabIconSelected: ZenColors.sage,
   },
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
@@ -51,3 +76,10 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+// Animation timing - slow, peaceful transitions
+export const Timing = {
+  fadeOut: 800,      // How long a completed todo fades
+  fadeOutDelay: 200, // Brief pause before fading starts
+  breathe: 4000,     // Subtle breathing animation cycle
+};

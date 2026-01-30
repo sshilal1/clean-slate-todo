@@ -1,35 +1,72 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/contexts/theme-context';
+
+function TabIcon({ focused, type }: { focused: boolean; type: 'today' | 'settings' }) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.icon,
+        {
+          backgroundColor: focused ? colors.accent : 'transparent',
+          borderColor: focused ? colors.accent : colors.textFaint,
+        },
+        type === 'settings' && styles.iconSettings,
+      ]}
+    />
+  );
+}
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const { colors } = useTheme();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopColor: colors.surface,
+          borderTopWidth: 1,
+          paddingTop: 8,
+        },
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: colors.textFaint,
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '400',
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: 'Today',
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} type="today" />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="settings"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} type="settings" />,
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  icon: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+  },
+  iconSettings: {
+    borderRadius: 6,
+  },
+});
