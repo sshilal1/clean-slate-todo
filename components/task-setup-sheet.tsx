@@ -11,7 +11,9 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
 import {
@@ -32,6 +34,81 @@ interface TaskSetupSheetProps {
   onDelete?: () => void;
 }
 
+function parseLocalDate(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
+}
+
+function OptionalDateField({
+  label,
+  value,
+  onChange,
+  minimumDate,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  minimumDate?: string;
+}) {
+  const { colors } = useTheme();
+  const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
+
+  if (Platform.OS === 'web') {
+    return (
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        placeholder="YYYY-MM-DD"
+        placeholderTextColor={colors.textFaint}
+        style={[
+          styles.dateInput,
+          { color: colors.text, backgroundColor: colors.surface, fontSize: textSize(15) },
+          fontStyle,
+        ]}
+      />
+    );
+  }
+
+  if (!value) {
+    return (
+      <Pressable
+        accessibilityLabel={`Add ${label.toLowerCase()}`}
+        onPress={() => onChange(minimumDate ?? formatLocalDate())}
+        style={[styles.addDateButton, { backgroundColor: colors.surface }]}
+      >
+        <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+        <Text style={[styles.addDateText, { color: colors.textSecondary, fontSize: textSize(15) }, fontStyle]}>
+          Add date
+        </Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={[styles.nativeDateRow, { backgroundColor: colors.surface }]}>
+      <DateTimePicker
+        value={parseLocalDate(value)}
+        mode="date"
+        display={Platform.OS === 'ios' ? 'compact' : 'default'}
+        minimumDate={minimumDate ? parseLocalDate(minimumDate) : undefined}
+        accentColor={colors.accent}
+        onChange={(_, selectedDate) => {
+          if (selectedDate) onChange(formatLocalDate(selectedDate));
+        }}
+      />
+      <Pressable
+        accessibilityLabel={`Clear ${label.toLowerCase()}`}
+        onPress={() => onChange('')}
+        style={styles.clearDateButton}
+      >
+        <Ionicons name="close-circle-outline" size={20} color={colors.textFaint} />
+      </Pressable>
+    </View>
+  );
+}
+
 function Choice({
   label,
   selected,
@@ -43,6 +120,7 @@ function Choice({
 }) {
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
   return (
     <Pressable
       onPress={onPress}
@@ -52,7 +130,7 @@ function Choice({
         selected && { backgroundColor: colors.accentFaint },
       ]}
     >
-      <Text style={[styles.choiceText, { color: colors.text }, fontStyle]}>{label}</Text>
+      <Text style={[styles.choiceText, { color: colors.text, fontSize: textSize(14) }, fontStyle]}>{label}</Text>
     </Pressable>
   );
 }
@@ -70,6 +148,7 @@ function CheckRow({
 }) {
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
   return (
     <Pressable onPress={onPress} style={styles.checkRow}>
       <View
@@ -82,8 +161,8 @@ function CheckRow({
         {checked && <Ionicons name="checkmark" size={14} color={colors.background} />}
       </View>
       <View style={styles.checkContent}>
-        <Text style={[styles.checkLabel, { color: colors.text }, fontStyle]}>{label}</Text>
-        <Text style={[styles.description, { color: colors.textSecondary }, fontStyle]}>
+        <Text style={[styles.checkLabel, { color: colors.text, fontSize: textSize(16) }, fontStyle]}>{label}</Text>
+        <Text style={[styles.description, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
           {description}
         </Text>
       </View>
@@ -101,6 +180,7 @@ export function TaskSetupSheet({
 }: TaskSetupSheetProps) {
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
   const [text, setText] = useState('');
   const [kind, setKind] = useState<TaskKind>('oneTime');
   const [dueDate, setDueDate] = useState('');
@@ -167,7 +247,7 @@ export function TaskSetupSheet({
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={[styles.handle, { backgroundColor: colors.textFaint }]} />
           <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={[styles.title, { color: colors.text }, fontStyle]}>
+            <Text style={[styles.title, { color: colors.text, fontSize: textSize(26) }, fontStyle]}>
               {task ? 'Edit task' : 'A little more detail'}
             </Text>
             <TextInput
@@ -176,12 +256,12 @@ export function TaskSetupSheet({
               onChangeText={setText}
               style={[
                 styles.nameInput,
-                { color: colors.text, backgroundColor: colors.surface },
+                { color: colors.text, backgroundColor: colors.surface, fontSize: textSize(17) },
                 fontStyle,
               ]}
             />
 
-            <Text style={[styles.label, { color: colors.textSecondary }, fontStyle]}>Kind</Text>
+            <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>Kind</Text>
             <View style={styles.row}>
               <Choice label="One time" selected={kind === 'oneTime'} onPress={() => setKind('oneTime')} />
               <Choice label="Daily" selected={kind === 'daily'} onPress={() => setKind('daily')} />
@@ -189,48 +269,35 @@ export function TaskSetupSheet({
 
             {kind === 'oneTime' ? (
               <>
-                <Text style={[styles.label, { color: colors.textSecondary }, fontStyle]}>
+                <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>
                   Due date <Text style={{ color: colors.textFaint }}>optional</Text>
                 </Text>
-                <TextInput
-                  accessibilityLabel="Due date"
+                <OptionalDateField
+                  label="Due date"
                   value={dueDate}
-                  onChangeText={setDueDate}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={colors.textFaint}
-                  style={[
-                    styles.dateInput,
-                    { color: colors.text, backgroundColor: colors.surface },
-                    fontStyle,
-                  ]}
+                  onChange={setDueDate}
                 />
-                <Text style={[styles.description, { color: colors.textSecondary }, fontStyle]}>
+                <Text style={[styles.description, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
                   One-time tasks stay with you until they are complete. Future tasks rest quietly in Later.
                 </Text>
               </>
             ) : (
               <>
-                <Text style={[styles.label, { color: colors.textSecondary }, fontStyle]}>Repeat</Text>
+                <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>Repeat</Text>
                 <View style={styles.wrapRow}>
                   <Choice label="Every day" selected={schedule === 'everyday'} onPress={() => setSchedule('everyday')} />
                   <Choice label="Weekdays" selected={schedule === 'weekdays'} onPress={() => setSchedule('weekdays')} />
                   <Choice label="Weekends" selected={schedule === 'weekends'} onPress={() => setSchedule('weekends')} />
                 </View>
 
-                <Text style={[styles.label, { color: colors.textSecondary }, fontStyle]}>
+                <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>
                   Daily until <Text style={{ color: colors.textFaint }}>optional</Text>
                 </Text>
-                <TextInput
-                  accessibilityLabel="Daily until"
+                <OptionalDateField
+                  label="Daily until"
                   value={dailyUntil}
-                  onChangeText={setDailyUntil}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={colors.textFaint}
-                  style={[
-                    styles.dateInput,
-                    { color: colors.text, backgroundColor: colors.surface },
-                    fontStyle,
-                  ]}
+                  onChange={setDailyUntil}
+                  minimumDate={formatLocalDate()}
                 />
 
                 <CheckRow
@@ -248,21 +315,21 @@ export function TaskSetupSheet({
               </>
             )}
 
-            {error ? <Text style={[styles.error, fontStyle]}>{error}</Text> : null}
+            {error ? <Text style={[styles.error, fontStyle, { fontSize: textSize(13) }]}>{error}</Text> : null}
 
             <Pressable
               accessibilityLabel={task ? 'Save task' : 'Add task'}
               onPress={handleSave}
               style={[styles.saveButton, { backgroundColor: colors.accent }]}
             >
-              <Text style={[styles.saveText, { color: colors.background }, fontStyle]}>
+              <Text style={[styles.saveText, { color: colors.background, fontSize: textSize(16) }, fontStyle]}>
                 {task ? 'Save changes' : 'Add task'}
               </Text>
             </Pressable>
 
             {task && onDelete && (
               <Pressable accessibilityLabel="Delete task" onPress={onDelete} style={styles.deleteButton}>
-                <Text style={[styles.deleteText, { color: colors.textFaint }, fontStyle]}>
+                <Text style={[styles.deleteText, { color: colors.textFaint, fontSize: textSize(14) }, fontStyle]}>
                   Delete task
                 </Text>
               </Pressable>
@@ -343,6 +410,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 8,
+  },
+  addDateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 8,
+  },
+  addDateText: {
+    fontSize: 15,
+  },
+  nativeDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    paddingLeft: 8,
+    paddingRight: 4,
+    marginBottom: 8,
+  },
+  clearDateButton: {
+    padding: 8,
   },
   description: {
     fontSize: 13,

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import 'react-native-reanimated';
 
+import { DisplayPreferencesProvider } from '@/contexts/display-preferences-context';
 import { FontProvider } from '@/contexts/font-context';
 import { TodoProvider } from '@/contexts/todo-context';
 import { ThemeProvider, useTheme } from '@/contexts/theme-context';
@@ -31,9 +32,11 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <FontProvider>
-        <TodoProvider>
-          <RootLayoutNav />
-        </TodoProvider>
+        <DisplayPreferencesProvider>
+          <TodoProvider>
+            <RootLayoutNav />
+          </TodoProvider>
+        </DisplayPreferencesProvider>
       </FontProvider>
     </ThemeProvider>
   );

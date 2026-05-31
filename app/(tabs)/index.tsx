@@ -18,6 +18,7 @@ import { StreakSummary } from '@/components/streak-summary';
 import { TaskSetupSheet } from '@/components/task-setup-sheet';
 import { TodoInput } from '@/components/todo-input';
 import { TodoItem } from '@/components/todo-item';
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useTodos } from '@/contexts/todo-context';
@@ -37,6 +38,7 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { displayHeading, displayPrompt, textSize } = useDisplayPreferences();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [newTaskText, setNewTaskText] = useState('');
   const [editingTaskId, setEditingTaskId] = useState<string>();
@@ -81,9 +83,10 @@ export default function TodayScreen() {
           <View style={styles.headerRow}>
             <Animated.Text
               entering={FadeIn.duration(600)}
-              style={[styles.title, { color: colors.text }, fontStyle]}
+              style={[styles.title, { color: colors.text, fontSize: textSize(34) }, fontStyle]}
+              numberOfLines={1}
             >
-              Today
+              {displayHeading}
             </Animated.Text>
             <Pressable
               accessibilityLabel="Settings"
@@ -120,7 +123,7 @@ export default function TodayScreen() {
 
           {laterItems.length > 0 && (
             <View style={styles.later}>
-              <Text style={[styles.sectionTitle, { color: colors.textFaint }, fontStyle]}>Later</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textFaint, fontSize: textSize(13) }, fontStyle]}>Later</Text>
               {laterItems.map(item => (
                 <TodoItem
                   key={item.id}
@@ -135,7 +138,7 @@ export default function TodayScreen() {
         </ScrollView>
 
         <View style={{ paddingBottom: insets.bottom + 10 }}>
-          <TodoInput onConfigure={openNewTask} />
+          <TodoInput onConfigure={openNewTask} placeholder={displayPrompt} />
         </View>
       </KeyboardAvoidingView>
 
@@ -168,6 +171,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
+    flex: 1,
     fontSize: 34,
     fontWeight: '300',
     letterSpacing: -0.5,

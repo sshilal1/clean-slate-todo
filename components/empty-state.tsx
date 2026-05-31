@@ -8,12 +8,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
 import { Timing } from '@/constants/theme';
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useFont } from '@/contexts/font-context';
 
 export function EmptyState({ text = 'A clean slate' }: { text?: string }) {
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
 
   const breathe = useSharedValue(0.96);
 
@@ -37,7 +39,7 @@ export function EmptyState({ text = 'A clean slate' }: { text?: string }) {
   return (
     <View style={styles.container}>
       <Animated.View style={[styles.circle, { backgroundColor: colors.accentFaint }, animatedStyle]} />
-      <Animated.Text style={[styles.text, { color: colors.textFaint }, fontStyle]}>
+      <Animated.Text style={[styles.text, { color: colors.textFaint, fontSize: textSize(18) }, fontStyle]}>
         {text}
       </Animated.Text>
     </View>

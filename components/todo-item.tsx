@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Timing } from '@/constants/theme';
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
 import { describeDate, TaskListItem } from '@/lib/task-model';
@@ -26,9 +27,10 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
   const [completing, setCompleting] = useState(false);
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
-  const height = useSharedValue(todo.dueDate ? 68 : 56);
+  const height = useSharedValue(todo.dueDate ? 72 : 64);
 
   const handlePress = () => {
     if (completing) return;
@@ -93,7 +95,7 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
           <Text
             style={[
               styles.text,
-              { color: quiet ? colors.textSecondary : colors.text },
+              { color: quiet ? colors.textSecondary : colors.text, fontSize: textSize(17) },
               fontStyle,
               completing && { color: colors.textFaint },
             ]}
@@ -103,7 +105,7 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
             {todo.pendingCount > 1 ? `  x${todo.pendingCount}` : ''}
           </Text>
           {todo.dueDate && (
-            <Text style={[styles.detail, { color: colors.textFaint }, fontStyle]}>
+            <Text style={[styles.detail, { color: colors.textFaint, fontSize: textSize(12) }, fontStyle]}>
               {describeDate(todo.dueDate)}
             </Text>
           )}
@@ -126,6 +128,7 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
+    borderRadius: 12,
   },
   pressable: {
     flexDirection: 'row',

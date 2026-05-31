@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
 import { StreakSummary as Streaks } from '@/lib/task-model';
@@ -14,6 +15,7 @@ export function StreakSummary({ streaks }: { streaks: Streaks }) {
   const [visible, setVisible] = useState(false);
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
 
   return (
     <>
@@ -23,7 +25,7 @@ export function StreakSummary({ streaks }: { streaks: Streaks }) {
         style={styles.summary}
       >
         <Ionicons name="sparkles-outline" size={15} color={colors.accent} />
-        <Text style={[styles.summaryText, { color: colors.textSecondary }, fontStyle]}>
+        <Text style={[styles.summaryText, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
           {dayLabel(streaks.cleanSlate)} clean slate
           <Text style={{ color: colors.textFaint }}>  ·  </Text>
           {dayLabel(streaks.dailyRhythm)} rhythm
@@ -34,34 +36,34 @@ export function StreakSummary({ streaks }: { streaks: Streaks }) {
         <Pressable style={styles.backdrop} onPress={() => setVisible(false)}>
           <Pressable style={[styles.card, { backgroundColor: colors.background }]}>
             <View style={styles.cardHeader}>
-              <Text style={[styles.title, { color: colors.text }, fontStyle]}>Your rhythm</Text>
+              <Text style={[styles.title, { color: colors.text, fontSize: textSize(25) }, fontStyle]}>Your rhythm</Text>
               <Pressable accessibilityLabel="Close streak details" onPress={() => setVisible(false)}>
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
               </Pressable>
             </View>
-            <Text style={[styles.intro, { color: colors.textSecondary }, fontStyle]}>
+            <Text style={[styles.intro, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
               Quiet consistency, counted only on days with something scheduled.
             </Text>
 
             <View style={[styles.streakRow, { borderBottomColor: colors.surface }]}>
-              <Text style={[styles.streakName, { color: colors.text }, fontStyle]}>Clean slate</Text>
-              <Text style={[styles.streakValue, { color: colors.accent }, fontStyle]}>
+              <Text style={[styles.streakName, { color: colors.text, fontSize: textSize(15) }, fontStyle]}>Clean slate</Text>
+              <Text style={[styles.streakValue, { color: colors.accent, fontSize: textSize(15) }, fontStyle]}>
                 {dayLabel(streaks.cleanSlate)}
               </Text>
             </View>
             <View style={[styles.streakRow, { borderBottomColor: colors.surface }]}>
-              <Text style={[styles.streakName, { color: colors.text }, fontStyle]}>Daily rhythm</Text>
-              <Text style={[styles.streakValue, { color: colors.accent }, fontStyle]}>
+              <Text style={[styles.streakName, { color: colors.text, fontSize: textSize(15) }, fontStyle]}>Daily rhythm</Text>
+              <Text style={[styles.streakValue, { color: colors.accent, fontSize: textSize(15) }, fontStyle]}>
                 {dayLabel(streaks.dailyRhythm)}
               </Text>
             </View>
 
             {streaks.trackedTasks.map(task => (
               <View key={task.taskId} style={[styles.streakRow, { borderBottomColor: colors.surface }]}>
-                <Text style={[styles.streakName, { color: colors.text }, fontStyle]} numberOfLines={1}>
+                <Text style={[styles.streakName, { color: colors.text, fontSize: textSize(15) }, fontStyle]} numberOfLines={1}>
                   {task.text}
                 </Text>
-                <Text style={[styles.streakValue, { color: colors.accent }, fontStyle]}>
+                <Text style={[styles.streakValue, { color: colors.accent, fontSize: textSize(15) }, fontStyle]}>
                   {dayLabel(task.streak)}
                 </Text>
               </View>

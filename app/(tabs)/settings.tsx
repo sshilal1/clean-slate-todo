@@ -1,11 +1,14 @@
-import { StyleSheet, View, Text, Pressable, ScrollView } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useTheme, themeOptions } from '@/contexts/theme-context';
 import { useFont, fontOptions, FontFamily, getFontStyle } from '@/contexts/font-context';
+import { HEADING_PRESETS, PROMPT_PRESETS } from '@/lib/display-preferences';
 
 function ThemeOption({
   name,
@@ -23,6 +26,7 @@ function ThemeOption({
   fontStyle: object;
 }) {
   const { colors } = useTheme();
+  const { textSize } = useDisplayPreferences();
 
   return (
     <Pressable
@@ -36,10 +40,10 @@ function ThemeOption({
     >
       <View style={[styles.colorPreview, { backgroundColor: previewColor }]} />
       <View style={styles.optionContent}>
-        <Text style={[styles.optionName, { color: colors.text }, fontStyle]}>
+        <Text style={[styles.optionName, { color: colors.text, fontSize: textSize(18) }, fontStyle]}>
           {name}
         </Text>
-        <Text style={[styles.optionPreview, { color: colors.textSecondary }, fontStyle]}>
+        <Text style={[styles.optionPreview, { color: colors.textSecondary, fontSize: textSize(14) }, fontStyle]}>
           {preview}
         </Text>
       </View>
@@ -71,6 +75,7 @@ function FontOption({
   onSelect: () => void;
 }) {
   const { colors } = useTheme();
+  const { textSize } = useDisplayPreferences();
   const previewFontStyle = getFontStyle(id);
 
   return (
@@ -84,10 +89,10 @@ function FontOption({
       ]}
     >
       <View style={styles.optionContent}>
-        <Text style={[styles.optionName, { color: colors.text }, previewFontStyle]}>
+        <Text style={[styles.optionName, { color: colors.text, fontSize: textSize(18) }, previewFontStyle]}>
           {name}
         </Text>
-        <Text style={[styles.optionPreview, { color: colors.textSecondary }, previewFontStyle]}>
+        <Text style={[styles.optionPreview, { color: colors.textSecondary, fontSize: textSize(14) }, previewFontStyle]}>
           {preview}
         </Text>
       </View>
@@ -105,10 +110,98 @@ function FontOption({
   );
 }
 
+function PhraseSetting({
+  label,
+  value,
+  presets,
+  onSelect,
+}: {
+  label: string;
+  value: string;
+  presets: string[];
+  onSelect: (value: string) => void;
+}) {
+  const { colors } = useTheme();
+  const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
+  const [custom, setCustom] = useState('');
+  const hasCustomValue = !presets.includes(value);
+
+  useEffect(() => {
+    setCustom(hasCustomValue ? value : '');
+  }, [hasCustomValue, value]);
+
+  const useCustomWords = () => {
+    const trimmed = custom.trim();
+    if (trimmed) onSelect(trimmed);
+  };
+
+  return (
+    <View style={styles.phraseBlock}>
+      <Text style={[styles.phraseLabel, { color: colors.text }, fontStyle, { fontSize: textSize(16) }]}>
+        {label}
+      </Text>
+      <View style={styles.wordChoices}>
+        {presets.map(preset => (
+          <Pressable
+            key={preset}
+            onPress={() => onSelect(preset)}
+            style={[
+              styles.wordChoice,
+              { borderColor: value === preset ? colors.accent : colors.surface },
+              value === preset && { backgroundColor: colors.accentFaint },
+            ]}
+          >
+            <Text style={[styles.wordChoiceText, { color: colors.text }, fontStyle, { fontSize: textSize(14) }]}>
+              {preset}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.customRow}>
+        <TextInput
+          accessibilityLabel={`Custom ${label.toLowerCase()}`}
+          value={custom}
+          onChangeText={setCustom}
+          onSubmitEditing={useCustomWords}
+          placeholder="Your own words"
+          placeholderTextColor={colors.textFaint}
+          style={[
+            styles.customInput,
+            { color: colors.text, backgroundColor: colors.surface, fontSize: textSize(15) },
+            fontStyle,
+          ]}
+        />
+        <Pressable
+          accessibilityLabel={`Use custom ${label.toLowerCase()}`}
+          onPress={useCustomWords}
+          style={[styles.useButton, { backgroundColor: colors.accent }]}
+        >
+          <Text style={[styles.useButtonText, { color: colors.background, fontSize: textSize(13) }, fontStyle]}>
+            Use
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { colors, theme, setTheme } = useTheme();
   const { font, setFont, fontStyle } = useFont();
+  const {
+    fontScale,
+    heading,
+    prompt,
+    rotateWordsDaily,
+    decreaseFontScale,
+    increaseFontScale,
+    setHeading,
+    setPrompt,
+    setRotateWordsDaily,
+    textSize,
+  } = useDisplayPreferences();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -125,13 +218,13 @@ export default function SettingsScreen() {
           </Pressable>
           <Animated.Text
             entering={FadeIn.duration(600)}
-            style={[styles.title, { color: colors.text }, fontStyle]}
+            style={[styles.title, { color: colors.text, fontSize: textSize(34) }, fontStyle]}
           >
             Settings
           </Animated.Text>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }, fontStyle]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary, fontSize: textSize(14) }, fontStyle]}>
           Theme
         </Text>
 
@@ -149,7 +242,7 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: 32 }, fontStyle]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: 32, fontSize: textSize(14) }, fontStyle]}>
           Font
         </Text>
 
@@ -166,7 +259,65 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <Text style={[styles.hint, { color: colors.textFaint }, fontStyle]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: 32, fontSize: textSize(14) }, fontStyle]}>
+          Text size
+        </Text>
+
+        <View style={[styles.sizeControl, { backgroundColor: colors.surface }]}>
+          <Pressable
+            accessibilityLabel="Decrease text size"
+            onPress={decreaseFontScale}
+            style={styles.sizeButton}
+          >
+            <Ionicons name="remove" size={22} color={colors.textSecondary} />
+          </Pressable>
+          <Text style={[styles.sizeValue, { color: colors.text }, fontStyle, { fontSize: textSize(16) }]}>
+            {Math.round(fontScale * 100)}%
+          </Text>
+          <Pressable
+            accessibilityLabel="Increase text size"
+            onPress={increaseFontScale}
+            style={styles.sizeButton}
+          >
+            <Ionicons name="add" size={22} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: 32, fontSize: textSize(14) }, fontStyle]}>
+          Words
+        </Text>
+
+        <Pressable
+          accessibilityLabel="Daily rotation"
+          accessibilityState={{ checked: rotateWordsDaily }}
+          onPress={() => setRotateWordsDaily(!rotateWordsDaily)}
+          style={[styles.rotationRow, { backgroundColor: colors.surface }]}
+        >
+          <View style={styles.rotationContent}>
+            <Text style={[styles.rotationTitle, { color: colors.text }, fontStyle, { fontSize: textSize(16) }]}>
+              Daily rotation
+            </Text>
+            <Text style={[styles.rotationDescription, { color: colors.textSecondary }, fontStyle, { fontSize: textSize(13) }]}>
+              Gently change both phrases each day
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.check,
+              { borderColor: rotateWordsDaily ? colors.accent : colors.textFaint },
+              rotateWordsDaily && { backgroundColor: colors.accent },
+            ]}
+          >
+            {rotateWordsDaily && (
+              <Ionicons name="checkmark" size={14} color={colors.background} />
+            )}
+          </View>
+        </Pressable>
+
+        <PhraseSetting label="Heading" value={heading} presets={HEADING_PRESETS} onSelect={setHeading} />
+        <PhraseSetting label="Prompt" value={prompt} presets={PROMPT_PRESETS} onSelect={setPrompt} />
+
+        <Text style={[styles.hint, { color: colors.textFaint, fontSize: textSize(13) }, fontStyle]}>
           Your choices are saved automatically
         </Text>
       </ScrollView>
@@ -248,5 +399,91 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: 24,
+  },
+  sizeControl: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  sizeButton: {
+    padding: 8,
+  },
+  sizeValue: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  phraseBlock: {
+    marginBottom: 24,
+  },
+  phraseLabel: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 10,
+  },
+  wordChoices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  wordChoice: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  wordChoiceText: {
+    fontSize: 14,
+  },
+  customRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  customInput: {
+    flex: 1,
+    borderRadius: 10,
+    fontSize: 15,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  useButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+  },
+  useButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  rotationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+  },
+  rotationContent: {
+    flex: 1,
+  },
+  rotationTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 3,
+  },
+  rotationDescription: {
+    fontSize: 13,
+  },
+  check: {
+    width: 22,
+    height: 22,
+    borderWidth: 2,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 12,
   },
 });

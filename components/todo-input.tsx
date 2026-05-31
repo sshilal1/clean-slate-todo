@@ -7,13 +7,21 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
 
-export function TodoInput({ onConfigure }: { onConfigure: (text: string) => void }) {
+export function TodoInput({
+  onConfigure,
+  placeholder,
+}: {
+  onConfigure: (text: string) => void;
+  placeholder: string;
+}) {
   const [text, setText] = useState('');
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const { textSize } = useDisplayPreferences();
   const scale = useSharedValue(1);
 
   const handleSubmit = () => {
@@ -36,10 +44,10 @@ export function TodoInput({ onConfigure }: { onConfigure: (text: string) => void
       <View style={[styles.inputWrapper, { backgroundColor: colors.surface }]}>
         <TextInput
           accessibilityLabel="New task"
-          style={[styles.input, { color: colors.text }, fontStyle]}
+          style={[styles.input, { color: colors.text, fontSize: textSize(17) }, fontStyle]}
           value={text}
           onChangeText={setText}
-          placeholder="What needs your attention?"
+          placeholder={placeholder}
           placeholderTextColor={colors.textFaint}
           onSubmitEditing={handleSubmit}
           returnKeyType="next"

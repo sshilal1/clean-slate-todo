@@ -2,8 +2,9 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { useFonts, DancingScript_400Regular } from '@expo-google-fonts/dancing-script';
+import { Caveat_400Regular } from '@expo-google-fonts/caveat';
 
-export type FontFamily = 'system' | 'rounded' | 'serif' | 'cursive';
+export type FontFamily = 'system' | 'rounded' | 'serif' | 'cursiveLight' | 'cursive';
 
 interface FontOption {
   id: FontFamily;
@@ -44,6 +45,12 @@ export const fontOptions: FontOption[] = [
     }) as string,
   },
   {
+    id: 'cursiveLight',
+    name: 'Cursive Light',
+    preview: 'Relaxed and readable',
+    fontFamily: 'Caveat_400Regular',
+  },
+  {
     id: 'cursive',
     name: 'Cursive',
     preview: 'Flowing and gentle',
@@ -51,7 +58,7 @@ export const fontOptions: FontOption[] = [
   },
 ];
 
-const VALID_FONTS: FontFamily[] = ['system', 'rounded', 'serif', 'cursive'];
+const VALID_FONTS: FontFamily[] = ['system', 'rounded', 'serif', 'cursiveLight', 'cursive'];
 
 // Get font style for a given font ID
 export const getFontStyle = (fontId: FontFamily) => {
@@ -60,6 +67,9 @@ export const getFontStyle = (fontId: FontFamily) => {
   }
   if (fontId === 'cursive') {
     return { fontFamily: 'DancingScript_400Regular' };
+  }
+  if (fontId === 'cursiveLight') {
+    return { fontFamily: 'Caveat_400Regular' };
   }
   const option = fontOptions.find(f => f.id === fontId);
   return { fontFamily: option?.fontFamily || 'System' };
@@ -82,6 +92,7 @@ export function FontProvider({ children }: { children: ReactNode }) {
 
   const [fontsLoaded] = useFonts({
     DancingScript_400Regular,
+    Caveat_400Regular,
   });
 
   useEffect(() => {
