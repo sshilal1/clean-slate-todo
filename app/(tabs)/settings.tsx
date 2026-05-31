@@ -1,4 +1,6 @@
 import { StyleSheet, View, Text, Pressable, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -117,12 +119,17 @@ export default function SettingsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.Text
-          entering={FadeIn.duration(600)}
-          style={[styles.title, { color: colors.text }, fontStyle]}
-        >
-          Settings
-        </Animated.Text>
+        <View style={styles.header}>
+          <Pressable accessibilityLabel="Back to Today" onPress={() => router.back()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={22} color={colors.textSecondary} />
+          </Pressable>
+          <Animated.Text
+            entering={FadeIn.duration(600)}
+            style={[styles.title, { color: colors.text }, fontStyle]}
+          >
+            Settings
+          </Animated.Text>
+        </View>
 
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }, fontStyle]}>
           Theme
@@ -178,7 +185,16 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '300',
     letterSpacing: -0.5,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginBottom: 32,
+  },
+  backButton: {
+    paddingVertical: 6,
+    paddingRight: 2,
   },
   sectionTitle: {
     fontSize: 14,

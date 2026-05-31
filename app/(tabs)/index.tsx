@@ -1,25 +1,75 @@
+import { useState } from 'react';
 import {
-  StyleSheet,
-  View,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TodoItem } from '@/components/todo-item';
-import { TodoInput } from '@/components/todo-input';
 import { EmptyState } from '@/components/empty-state';
-import { useTheme } from '@/contexts/theme-context';
+import { StreakSummary } from '@/components/streak-summary';
+import { TaskSetupSheet } from '@/components/task-setup-sheet';
+import { TodoInput } from '@/components/todo-input';
+import { TodoItem } from '@/components/todo-item';
 import { useFont } from '@/contexts/font-context';
+import { useTheme } from '@/contexts/theme-context';
 import { useTodos } from '@/contexts/todo-context';
+import { TaskInput } from '@/lib/task-model';
 
 export default function TodayScreen() {
-  const { todos, addTodo, toggleTodo, removeTodo } = useTodos();
+  const {
+    todayItems,
+    laterItems,
+    streaks,
+    addTask,
+    updateTask,
+    deleteTask,
+    completeItem,
+    getTask,
+  } = useTodos();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { fontStyle } = useFont();
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [newTaskText, setNewTaskText] = useState('');
+  const [editingTaskId, setEditingTaskId] = useState<string>();
+  const editingTask = editingTaskId ? getTask(editingTaskId) : undefined;
+
+  const openNewTask = (text: string) => {
+    setEditingTaskId(undefined);
+    setNewTaskText(text);
+    setSheetVisible(true);
+  };
+
+  const openEditTask = (taskId: string) => {
+    setEditingTaskId(taskId);
+    setNewTaskText('');
+    setSheetVisible(true);
+  };
+
+  const closeSheet = () => {
+    setSheetVisible(false);
+    setEditingTaskId(undefined);
+    setNewTaskText('');
+  };
+
+  const saveTask = (input: TaskInput) => {
+    if (editingTaskId) updateTask(editingTaskId, input);
+    else addTask(input);
+    closeSheet();
+  };
+
+  const removeTask = () => {
+    if (editingTaskId) deleteTask(editingTaskId);
+    closeSheet();
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -28,36 +78,75 @@ export default function TodayScreen() {
         style={styles.keyboardView}
       >
         <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-          <Animated.Text
-            entering={FadeIn.duration(600)}
-            style={[styles.title, { color: colors.text }, fontStyle]}
-          >
-            Today
-          </Animated.Text>
+          <View style={styles.headerRow}>
+            <Animated.Text
+              entering={FadeIn.duration(600)}
+              style={[styles.title, { color: colors.text }, fontStyle]}
+            >
+              Today
+            </Animated.Text>
+            <Pressable
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/settings')}
+              style={styles.settingsButton}
+            >
+              <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+          <StreakSummary streaks={streaks} />
         </View>
 
-        <FlatList
-          data={todos}
-          keyExtractor={item => item.id}
-          renderItem={({ item }) => (
-            <TodoItem
-              todo={item}
-              onToggle={toggleTodo}
-              onRemove={removeTodo}
-            />
-          )}
-          contentContainerStyle={[
-            styles.listContent,
-            todos.length === 0 && styles.emptyList,
-          ]}
-          ListEmptyComponent={<EmptyState />}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-        />
+        >
+          {todayItems.length === 0 ? (
+            <View style={styles.emptyWrap}>
+              <EmptyState text={laterItems.length > 0 ? 'Clear for today' : 'A clean slate'} />
+            </View>
+          ) : (
+            <View>
+              {todayItems.map(item => (
+                <TodoItem
+                  key={item.id}
+                  todo={item}
+                  onComplete={completeItem}
+                  onEdit={openEditTask}
+                />
+              ))}
+            </View>
+          )}
+
+          {laterItems.length > 0 && (
+            <View style={styles.later}>
+              <Text style={[styles.sectionTitle, { color: colors.textFaint }, fontStyle]}>Later</Text>
+              {laterItems.map(item => (
+                <TodoItem
+                  key={item.id}
+                  todo={item}
+                  onComplete={completeItem}
+                  onEdit={openEditTask}
+                  quiet
+                />
+              ))}
+            </View>
+          )}
+        </ScrollView>
 
         <View style={{ paddingBottom: insets.bottom + 10 }}>
-          <TodoInput onAdd={addTodo} />
+          <TodoInput onConfigure={openNewTask} />
         </View>
       </KeyboardAvoidingView>
+
+      <TaskSetupSheet
+        visible={sheetVisible}
+        initialText={newTaskText}
+        task={editingTask}
+        onClose={closeSheet}
+        onSave={saveTask}
+        onDelete={editingTask ? removeTask : undefined}
+      />
     </View>
   );
 }
@@ -71,18 +160,39 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingBottom: 20,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   title: {
     fontSize: 34,
     fontWeight: '300',
     letterSpacing: -0.5,
   },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+  settingsButton: {
+    padding: 6,
   },
-  emptyList: {
-    flex: 1,
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 18,
+  },
+  emptyWrap: {
+    minHeight: 260,
+    flexGrow: 1,
+  },
+  later: {
+    paddingTop: 22,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 10,
+    paddingHorizontal: 4,
   },
 });

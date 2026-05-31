@@ -1,90 +1,114 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { AppState } from 'react-native';
 
-export interface Todo {
-  id: string;
-  text: string;
-  completed: boolean;
-  createdAt: number;
-}
+import {
+  addTask as addTaskToState,
+  completeListItem,
+  deleteTask as deleteTaskFromState,
+  formatLocalDate,
+  getStreakSummary,
+  getTaskLists,
+  migrateStoredState,
+  PersistedTaskState,
+  reconcileState,
+  TaskDefinition,
+  TaskInput,
+  TaskListItem,
+  updateTask as updateTaskInState,
+} from '@/lib/task-model';
 
 interface TodoContextType {
-  todos: Todo[];
-  addTodo: (text: string) => void;
-  toggleTodo: (id: string) => void;
-  removeTodo: (id: string) => void;
-  loaded: boolean;
+  todayItems: TaskListItem[];
+  laterItems: TaskListItem[];
+  streaks: ReturnType<typeof getStreakSummary>;
+  addTask: (input: TaskInput) => void;
+  updateTask: (id: string, input: TaskInput) => void;
+  deleteTask: (id: string) => void;
+  completeItem: (item: TaskListItem) => void;
+  getTask: (id: string) => TaskDefinition | undefined;
 }
 
 const TodoContext = createContext<TodoContextType | undefined>(undefined);
-
 const STORAGE_KEY = '@clean_slate_todos';
 
 export function TodoProvider({ children }: { children: ReactNode }) {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [state, setState] = useState<PersistedTaskState>();
 
-  // Load todos from storage on mount
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then(stored => {
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          // Filter out completed todos (they've faded away)
-          const active = parsed.filter((t: Todo) => !t.completed);
-          setTodos(active);
-        } catch {
-          // Invalid data, start fresh
-        }
+      let parsed: unknown;
+      try {
+        parsed = stored ? JSON.parse(stored) : undefined;
+      } catch {
+        parsed = undefined;
       }
-      setLoaded(true);
+      setState(migrateStoredState(parsed));
     });
   }, []);
 
-  // Save todos whenever they change
   useEffect(() => {
-    if (loaded) {
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-    }
-  }, [todos, loaded]);
+    if (state) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }, [state]);
 
-  const addTodo = useCallback((text: string) => {
-    const newTodo: Todo = {
-      id: Date.now().toString(),
-      text,
-      completed: false,
-      createdAt: Date.now(),
-    };
-    setTodos(prev => [newTodo, ...prev]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        setState(current => current && reconcileState(current, formatLocalDate()));
+      }
+    });
+    return () => subscription.remove();
   }, []);
 
-  const toggleTodo = useCallback((id: string) => {
-    setTodos(prev =>
-      prev.map(todo =>
-        todo.id === id ? { ...todo, completed: true } : todo
-      )
-    );
+  const addTask = useCallback((input: TaskInput) => {
+    setState(current => current && addTaskToState(current, input));
   }, []);
 
-  const removeTodo = useCallback((id: string) => {
-    setTodos(prev => prev.filter(todo => todo.id !== id));
+  const updateTask = useCallback((id: string, input: TaskInput) => {
+    setState(current => current && updateTaskInState(current, id, input));
   }, []);
 
-  if (!loaded) {
-    return null;
-  }
+  const deleteTask = useCallback((id: string) => {
+    setState(current => current && deleteTaskFromState(current, id));
+  }, []);
 
-  return (
-    <TodoContext.Provider value={{ todos, addTodo, toggleTodo, removeTodo, loaded }}>
-      {children}
-    </TodoContext.Provider>
+  const completeItem = useCallback((item: TaskListItem) => {
+    setState(current => current && completeListItem(current, item));
+  }, []);
+
+  const getTask = useCallback(
+    (id: string) => state?.tasks.find(task => task.id === id),
+    [state]
   );
+
+  const value = useMemo(() => {
+    if (!state) return undefined;
+    const lists = getTaskLists(state);
+    return {
+      ...lists,
+      streaks: getStreakSummary(state),
+      addTask,
+      updateTask,
+      deleteTask,
+      completeItem,
+      getTask,
+    };
+  }, [addTask, completeItem, deleteTask, getTask, state, updateTask]);
+
+  if (!value) return null;
+  return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;
 }
 
 export function useTodos() {
   const context = useContext(TodoContext);
-  if (!context) {
-    throw new Error('useTodos must be used within TodoProvider');
-  }
+  if (!context) throw new Error('useTodos must be used within TodoProvider');
   return context;
 }

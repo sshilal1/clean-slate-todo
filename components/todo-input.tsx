@@ -1,34 +1,29 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, Pressable } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { useTheme } from '@/contexts/theme-context';
+
 import { useFont } from '@/contexts/font-context';
+import { useTheme } from '@/contexts/theme-context';
 
-interface TodoInputProps {
-  onAdd: (text: string) => void;
-}
-
-export function TodoInput({ onAdd }: TodoInputProps) {
+export function TodoInput({ onConfigure }: { onConfigure: (text: string) => void }) {
   const [text, setText] = useState('');
   const { colors } = useTheme();
   const { fontStyle } = useFont();
-
   const scale = useSharedValue(1);
 
   const handleSubmit = () => {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    // Gentle pulse feedback
     scale.value = withSpring(0.98, { damping: 15 }, () => {
       scale.value = withSpring(1, { damping: 15 });
     });
-
-    onAdd(trimmed);
+    onConfigure(trimmed);
     setText('');
   };
 
@@ -40,18 +35,22 @@ export function TodoInput({ onAdd }: TodoInputProps) {
     <Animated.View style={[styles.container, animatedStyle]}>
       <View style={[styles.inputWrapper, { backgroundColor: colors.surface }]}>
         <TextInput
+          accessibilityLabel="New task"
           style={[styles.input, { color: colors.text }, fontStyle]}
           value={text}
           onChangeText={setText}
           placeholder="What needs your attention?"
           placeholderTextColor={colors.textFaint}
           onSubmitEditing={handleSubmit}
-          returnKeyType="done"
-          blurOnSubmit={false}
+          returnKeyType="next"
         />
         {text.length > 0 && (
-          <Pressable onPress={handleSubmit} style={styles.addButton}>
-            <View style={[styles.addIcon, { backgroundColor: colors.accent }]} />
+          <Pressable
+            accessibilityLabel="Set up task"
+            onPress={handleSubmit}
+            style={[styles.addButton, { backgroundColor: colors.accent }]}
+          >
+            <Ionicons name="arrow-up" size={18} color={colors.background} />
           </Pressable>
         )}
       </View>
@@ -77,11 +76,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   addButton: {
-    padding: 8,
-  },
-  addIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

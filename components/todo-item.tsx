@@ -1,37 +1,39 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Animated, {
+  Easing,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withTiming,
-  Easing,
-  runOnJS,
 } from 'react-native-reanimated';
+
 import { Timing } from '@/constants/theme';
-import { useTheme } from '@/contexts/theme-context';
 import { useFont } from '@/contexts/font-context';
-import { Todo } from '@/contexts/todo-context';
+import { useTheme } from '@/contexts/theme-context';
+import { describeDate, TaskListItem } from '@/lib/task-model';
 
 interface TodoItemProps {
-  todo: Todo;
-  onToggle: (id: string) => void;
-  onRemove: (id: string) => void;
+  todo: TaskListItem;
+  onComplete: (todo: TaskListItem) => void;
+  onEdit: (taskId: string) => void;
+  quiet?: boolean;
 }
 
-export function TodoItem({ todo, onToggle, onRemove }: TodoItemProps) {
+export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemProps) {
+  const [completing, setCompleting] = useState(false);
   const { colors } = useTheme();
   const { fontStyle } = useFont();
-
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
-  const height = useSharedValue(56);
+  const height = useSharedValue(todo.dueDate ? 68 : 56);
 
   const handlePress = () => {
-    if (todo.completed) return;
+    if (completing) return;
+    setCompleting(true);
 
-    onToggle(todo.id);
-
-    // Peaceful fade out animation
     opacity.value = withDelay(
       Timing.fadeOutDelay,
       withTiming(0, {
@@ -39,7 +41,6 @@ export function TodoItem({ todo, onToggle, onRemove }: TodoItemProps) {
         easing: Easing.out(Easing.ease),
       })
     );
-
     scale.value = withDelay(
       Timing.fadeOutDelay,
       withTiming(0.98, {
@@ -47,17 +48,18 @@ export function TodoItem({ todo, onToggle, onRemove }: TodoItemProps) {
         easing: Easing.out(Easing.ease),
       })
     );
-
     height.value = withDelay(
       Timing.fadeOutDelay + Timing.fadeOut * 0.5,
-      withTiming(0, {
-        duration: Timing.fadeOut * 0.6,
-        easing: Easing.inOut(Easing.ease),
-      }, (finished) => {
-        if (finished) {
-          runOnJS(onRemove)(todo.id);
+      withTiming(
+        0,
+        {
+          duration: Timing.fadeOut * 0.6,
+          easing: Easing.inOut(Easing.ease),
+        },
+        finished => {
+          if (finished) runOnJS(onComplete)(todo);
         }
-      })
+      )
     );
   };
 
@@ -71,29 +73,51 @@ export function TodoItem({ todo, onToggle, onRemove }: TodoItemProps) {
   return (
     <Animated.View style={[styles.container, animatedStyle]}>
       <Pressable
+        accessibilityLabel={`${todo.text}${todo.pendingCount > 1 ? `, ${todo.pendingCount} remaining` : ''}`}
+        accessibilityHint="Tap to complete. Long press to edit."
         onPress={handlePress}
+        onLongPress={() => !completing && onEdit(todo.taskId)}
         style={({ pressed }) => [
           styles.pressable,
           { backgroundColor: colors.surface },
+          quiet && styles.quiet,
           pressed && styles.pressed,
         ]}
       >
         <View style={[styles.checkbox, { borderColor: colors.textFaint }]}>
-          {todo.completed && (
+          {completing && (
             <View style={[styles.checkboxInner, { backgroundColor: colors.accent }]} />
           )}
         </View>
-        <Animated.Text
-          style={[
-            styles.text,
-            { color: colors.text },
-            fontStyle,
-            todo.completed && { color: colors.textFaint },
-          ]}
-          numberOfLines={1}
+        <View style={styles.content}>
+          <Text
+            style={[
+              styles.text,
+              { color: quiet ? colors.textSecondary : colors.text },
+              fontStyle,
+              completing && { color: colors.textFaint },
+            ]}
+            numberOfLines={1}
+          >
+            {todo.text}
+            {todo.pendingCount > 1 ? `  x${todo.pendingCount}` : ''}
+          </Text>
+          {todo.dueDate && (
+            <Text style={[styles.detail, { color: colors.textFaint }, fontStyle]}>
+              {describeDate(todo.dueDate)}
+            </Text>
+          )}
+        </View>
+        <Pressable
+          accessibilityLabel={`Edit ${todo.text}`}
+          onPress={event => {
+            event.stopPropagation();
+            if (!completing) onEdit(todo.taskId);
+          }}
+          style={styles.editButton}
         >
-          {todo.text}
-        </Animated.Text>
+          <Ionicons name="ellipsis-horizontal" size={18} color={colors.textFaint} />
+        </Pressable>
       </Pressable>
     </Animated.View>
   );
@@ -110,8 +134,11 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 12,
   },
+  quiet: {
+    opacity: 0.82,
+  },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.72,
   },
   checkbox: {
     width: 22,
@@ -127,9 +154,19 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
   },
+  content: {
+    flex: 1,
+  },
   text: {
     fontSize: 17,
-    flex: 1,
     fontWeight: '400',
+  },
+  detail: {
+    fontSize: 12,
+    marginTop: 3,
+  },
+  editButton: {
+    padding: 6,
+    marginLeft: 6,
   },
 });

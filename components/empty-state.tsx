@@ -11,7 +11,7 @@ import { Timing } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import { useFont } from '@/contexts/font-context';
 
-export function EmptyState() {
+export function EmptyState({ text = 'A clean slate' }: { text?: string }) {
   const { colors } = useTheme();
   const { fontStyle } = useFont();
 
@@ -38,7 +38,7 @@ export function EmptyState() {
     <View style={styles.container}>
       <Animated.View style={[styles.circle, { backgroundColor: colors.accentFaint }, animatedStyle]} />
       <Animated.Text style={[styles.text, { color: colors.textFaint }, fontStyle]}>
-        A clean slate
+        {text}
       </Animated.Text>
     </View>
   );
