@@ -24,6 +24,7 @@ A zen, minimal todo app focused on calm and peace. The core idea: when you compl
 - **Todo persistence**: versioned task definitions, daily occurrences, and completion history saved to AsyncStorage
 - **iOS release flow**: local Xcode/TestFlight preparation with `npm run prepare-upload`; Expo EAS is not required
 - **TestFlight**: first internal iOS build uploaded and installed successfully
+- **App icon**: selected dark handwritten `CS` + `todo` artwork is wired into `assets/images/icon.png`
 - Existing saved todos migrate into one-time tasks
 - All preferences persist via AsyncStorage
 
@@ -113,21 +114,23 @@ IOS_TESTFLIGHT.md        - One-time Apple setup and repeatable upload guide
 
 ## Next Steps
 
-The first internal TestFlight build is deployed. Continue with a focused native QA and polish pass:
+The first internal TestFlight build is deployed. Suggested priority order:
 
-1. Let the installed TestFlight build cross local midnight, then verify persistence, daily rollover, accumulating carryover, wording rotation, and streak changes.
+1. Fix accumulated daily task stacks. Replace the current `x2` treatment with a tiny count badge in the card's top-right corner and a subtle stacked-card visual behind it. Completing a stacked item should clear only one repetition and leave the remaining stack visible.
 2. Make off-schedule daily tasks editable. The quietest path is to add an ellipsis beside each tracked task in the rhythm detail modal and open the existing edit/delete sheet from there.
 3. Add a calm keyboard-dismiss treatment when the task list is crowded. Consider a small trailing close button while the keyboard is visible, plus background-tap dismissal where it does not interfere with task actions.
-4. Decide whether local-only storage is acceptable for v1 or whether backup/sync is needed. Current AsyncStorage persistence survives app restarts and updates but not deleting the app or changing phones.
-5. Add gentle completion haptics and consider a distinct, restrained haptic tap when a streak increments.
-6. Review the 22 transitive `npm audit` findings reported after dependency alignment. Avoid `npm audit fix --force` without checking Expo compatibility.
-7. Add a small archive/history screen only if it remains visually quiet. The persisted completion history already exists in `lib/task-model.ts`.
+4. Add a dedicated **History** screen reachable from Settings so the Today screen remains quiet. Start with a subtle month activity grid, tap a date to see completed tasks, and show compact accomplishment and streak summaries. Keep this focused on completed work rather than turning it into a second task-management screen.
+5. Finalize the v1 storage plan alongside History. Recommended direction: local-first versioned AsyncStorage plus a JSON export/import backup action. Current persistence survives app restarts and updates but not deleting the app or changing phones. Defer account-based sync until there is a clear need.
+6. Add **weekly goals** for flexible habits such as `Gym 2x this week`. Keep them separate from strict daily tasks: show quiet progress such as `Gym  1 of 2`, reset on a chosen weekly boundary, and do not block today's clean slate.
+7. Add gentle completion haptics and consider a distinct, restrained haptic tap when a streak increments.
+8. Review the 22 transitive `npm audit` findings reported after dependency alignment. Avoid `npm audit fix --force` without checking Expo compatibility.
+9. Let the installed TestFlight build cross local midnight, then verify persistence, daily rollover, accumulating carryover, wording rotation, and streak changes.
 
 Later release-polish ideas:
 
 - Run an accessibility pass for VoiceOver labels, text scaling, contrast, and large-font layouts.
 - Add a subtle in-app version/build label in Settings so TestFlight feedback is easier to match to a build.
-- Consider an optional export or backup action if full sync feels too heavy for v1.
+- Revisit account-based backup or sync only if manual export/import is not sufficient.
 
 Useful follow-up test cases:
 
