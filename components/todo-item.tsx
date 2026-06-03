@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -32,9 +33,38 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
   const scale = useSharedValue(1);
   const height = useSharedValue(todo.dueDate ? 72 : 64);
 
+  const stacked = todo.pendingCount > 1;
+  // Cap the visible stack so a large backlog stays calm, not cluttered.
+  const stackLayers = Math.min(todo.pendingCount - 1, 2);
+
+  const finishStacked = () => {
+    onComplete(todo);
+    setCompleting(false);
+  };
+
   const handlePress = () => {
     if (completing) return;
     setCompleting(true);
+
+    // A stacked task clears one repetition and stays in place. Acknowledge the
+    // tap with a gentle dim-and-settle rather than the full fade-away.
+    if (stacked) {
+      opacity.value = withSequence(
+        withTiming(0.4, { duration: 200, easing: Easing.out(Easing.ease) }),
+        withTiming(1, { duration: 260, easing: Easing.out(Easing.ease) })
+      );
+      scale.value = withSequence(
+        withTiming(0.97, { duration: 200, easing: Easing.out(Easing.ease) }),
+        withTiming(
+          1,
+          { duration: 260, easing: Easing.out(Easing.ease) },
+          finished => {
+            if (finished) runOnJS(finishStacked)();
+          }
+        )
+      );
+      return;
+    }
 
     opacity.value = withDelay(
       Timing.fadeOutDelay,
@@ -73,7 +103,24 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
   }));
 
   return (
-    <Animated.View style={[styles.container, animatedStyle]}>
+    <Animated.View style={[styles.container, stacked && styles.containerStacked, animatedStyle]}>
+      {Array.from({ length: stackLayers }).map((_, index) => (
+        <View
+          key={index}
+          pointerEvents="none"
+          style={[
+            styles.stackLayer,
+            {
+              backgroundColor: colors.surface,
+              opacity: 0.5 - index * 0.18,
+              transform: [
+                { translateX: 4 * (index + 1) },
+                { translateY: 4 * (index + 1) },
+              ],
+            },
+          ]}
+        />
+      ))}
       <Pressable
         accessibilityLabel={`${todo.text}${todo.pendingCount > 1 ? `, ${todo.pendingCount} remaining` : ''}`}
         accessibilityHint="Tap to complete. Long press to edit."
@@ -102,7 +149,6 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
             numberOfLines={1}
           >
             {todo.text}
-            {todo.pendingCount > 1 ? `  x${todo.pendingCount}` : ''}
           </Text>
           {todo.dueDate && (
             <Text style={[styles.detail, { color: colors.textFaint, fontSize: textSize(12) }, fontStyle]}>
@@ -120,6 +166,16 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
         >
           <Ionicons name="ellipsis-horizontal" size={18} color={colors.textFaint} />
         </Pressable>
+        {stacked && (
+          <View
+            pointerEvents="none"
+            style={[styles.badge, { backgroundColor: colors.accentFaint }]}
+          >
+            <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
+              {todo.pendingCount}
+            </Text>
+          </View>
+        )}
       </Pressable>
     </Animated.View>
   );
@@ -129,6 +185,19 @@ const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
     borderRadius: 12,
+  },
+  containerStacked: {
+    // Let the offset stack layers peek out behind the card.
+    overflow: 'visible',
+  },
+  stackLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 12,
+    zIndex: -1,
   },
   pressable: {
     flexDirection: 'row',
@@ -171,5 +240,20 @@ const styles = StyleSheet.create({
   editButton: {
     padding: 6,
     marginLeft: 6,
+  },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    right: 8,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

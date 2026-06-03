@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   useAnimatedStyle,
@@ -19,6 +19,7 @@ export function TodoInput({
   placeholder: string;
 }) {
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
   const { colors } = useTheme();
   const { fontStyle } = useFont();
   const { textSize } = useDisplayPreferences();
@@ -47,12 +48,14 @@ export function TodoInput({
           style={[styles.input, { color: colors.text, fontSize: textSize(17) }, fontStyle]}
           value={text}
           onChangeText={setText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder={placeholder}
           placeholderTextColor={colors.textFaint}
           onSubmitEditing={handleSubmit}
           returnKeyType="next"
         />
-        {text.length > 0 && (
+        {text.length > 0 ? (
           <Pressable
             accessibilityLabel="Set up task"
             onPress={handleSubmit}
@@ -60,7 +63,15 @@ export function TodoInput({
           >
             <Ionicons name="arrow-up" size={18} color={colors.background} />
           </Pressable>
-        )}
+        ) : focused ? (
+          <Pressable
+            accessibilityLabel="Dismiss keyboard"
+            onPress={() => Keyboard.dismiss()}
+            style={styles.dismissButton}
+          >
+            <Ionicons name="chevron-down" size={20} color={colors.textFaint} />
+          </Pressable>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -87,6 +98,12 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dismissButton: {
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -96,12 +96,13 @@ export default function TodayScreen() {
               <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
             </Pressable>
           </View>
-          <StreakSummary streaks={streaks} />
+          <StreakSummary streaks={streaks} onEditTask={openEditTask} />
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {todayItems.length === 0 ? (

@@ -11,7 +11,7 @@ A zen, minimal todo app focused on calm and peace. The core idea: when you compl
 - One-time tasks stay visible until completed
 - Daily tasks support every-day, weekday, or weekend schedules
 - Daily tasks can optionally end on a chosen date
-- **Accumulating daily** tasks carry missed repetitions forward and clear one repetition per check
+- **Accumulating daily** tasks carry missed repetitions forward and clear one repetition per check; a stacked card with a count badge shows the remaining repetitions
 - Todos can be edited or deleted from the visible ellipsis button or by long press
 - **Streak tracking**: clean slate, daily rhythm, and optional tracked-task streaks
 - Days without scheduled work pause streaks instead of breaking or inflating them
@@ -116,9 +116,9 @@ IOS_TESTFLIGHT.md        - One-time Apple setup and repeatable upload guide
 
 The first internal TestFlight build is deployed. Suggested priority order:
 
-1. Fix accumulated daily task stacks. Replace the current `x2` treatment with a tiny count badge in the card's top-right corner and a subtle stacked-card visual behind it. Completing a stacked item should clear only one repetition and leave the remaining stack visible.
-2. Make off-schedule daily tasks editable. The quietest path is to add an ellipsis beside each tracked task in the rhythm detail modal and open the existing edit/delete sheet from there.
-3. Add a calm keyboard-dismiss treatment when the task list is crowded. Consider a small trailing close button while the keyboard is visible, plus background-tap dismissal where it does not interfere with task actions.
+1. ~~Fix accumulated daily task stacks.~~ **Done.** The `x2` text is replaced by a tiny count badge in the card's top-right corner with a subtle stacked-card visual behind it. Completing a stacked item plays a gentle dim-and-settle, clears one repetition, and leaves the remaining stack visible in place. Still worth confirming the animation on device.
+2. ~~Make off-schedule daily tasks editable.~~ **Done.** Each tracked task in the rhythm detail modal now has an ellipsis that closes the modal and opens the existing edit/delete sheet.
+3. ~~Add a calm keyboard-dismiss treatment when the task list is crowded.~~ **Done.** The list dismisses the keyboard on drag (`keyboardDismissMode="on-drag"`), and the input shows a small chevron-down dismiss button while focused and empty. Background taps already dismissed via `keyboardShouldPersistTaps="handled"`.
 4. Add a dedicated **History** screen reachable from Settings so the Today screen remains quiet. Start with a subtle month activity grid, tap a date to see completed tasks, and show compact accomplishment and streak summaries. Keep this focused on completed work rather than turning it into a second task-management screen.
 5. Finalize the v1 storage plan alongside History. Recommended direction: local-first versioned AsyncStorage plus a JSON export/import backup action. Current persistence survives app restarts and updates but not deleting the app or changing phones. Defer account-based sync until there is a clear need.
 6. Add **weekly goals** for flexible habits such as `Gym 2x this week`. Keep them separate from strict daily tasks: show quiet progress such as `Gym  1 of 2`, reset on a chosen weekly boundary, and do not block today's clean slate.
@@ -139,6 +139,12 @@ Useful follow-up test cases:
 - Deleting a tracked daily task without rewriting past streak history
 - Completing a future Later task early
 - Timezone change or app resume across local midnight
+
+Device validation still owed for the recent UI work (verified only via tests, tsc, and lint so far):
+
+- Stacked daily task: tapping clears one repetition with a gentle dim-and-settle, the count badge decrements, and the remaining stack stays visible in place (last repetition should fade away normally)
+- Rhythm detail modal: the per-task ellipsis closes the modal and opens the edit/delete sheet cleanly, including for a daily task that is off-schedule today
+- Keyboard dismiss: drag-to-dismiss while the list is crowded, and the chevron-down button appears only when the input is focused and empty (its `onPress` should fire even though `onBlur` hides it)
 
 ## Verification
 

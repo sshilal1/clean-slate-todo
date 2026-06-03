@@ -11,11 +11,22 @@ function dayLabel(days: number) {
   return `${days} day${days === 1 ? '' : 's'}`;
 }
 
-export function StreakSummary({ streaks }: { streaks: Streaks }) {
+export function StreakSummary({
+  streaks,
+  onEditTask,
+}: {
+  streaks: Streaks;
+  onEditTask?: (taskId: string) => void;
+}) {
   const [visible, setVisible] = useState(false);
   const { colors } = useTheme();
   const { fontStyle } = useFont();
   const { textSize } = useDisplayPreferences();
+
+  const editTask = (taskId: string) => {
+    setVisible(false);
+    onEditTask?.(taskId);
+  };
 
   return (
     <>
@@ -66,6 +77,15 @@ export function StreakSummary({ streaks }: { streaks: Streaks }) {
                 <Text style={[styles.streakValue, { color: colors.accent, fontSize: textSize(15) }, fontStyle]}>
                   {dayLabel(task.streak)}
                 </Text>
+                {onEditTask && (
+                  <Pressable
+                    accessibilityLabel={`Edit ${task.text}`}
+                    onPress={() => editTask(task.taskId)}
+                    style={styles.editButton}
+                  >
+                    <Ionicons name="ellipsis-horizontal" size={18} color={colors.textFaint} />
+                  </Pressable>
+                )}
               </View>
             ))}
           </Pressable>
@@ -128,5 +148,9 @@ const styles = StyleSheet.create({
   streakValue: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  editButton: {
+    padding: 4,
+    marginLeft: 4,
   },
 });
