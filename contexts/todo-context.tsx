@@ -15,8 +15,12 @@ import {
   completeListItem,
   deleteTask as deleteTaskFromState,
   formatLocalDate,
+  getHistoryDay as getHistoryDayFromState,
+  getHistoryEntries,
   getStreakSummary,
   getTaskLists,
+  HistoryDay,
+  HistoryEntry,
   migrateStoredState,
   PersistedTaskState,
   reconcileState,
@@ -29,12 +33,14 @@ import {
 interface TodoContextType {
   todayItems: TaskListItem[];
   laterItems: TaskListItem[];
+  historyEntries: HistoryEntry[];
   streaks: ReturnType<typeof getStreakSummary>;
   addTask: (input: TaskInput) => void;
   updateTask: (id: string, input: TaskInput) => void;
   deleteTask: (id: string) => void;
   completeItem: (item: TaskListItem) => void;
   getTask: (id: string) => TaskDefinition | undefined;
+  getHistoryDay: (date: string) => HistoryDay;
 }
 
 const TodoContext = createContext<TodoContextType | undefined>(undefined);
@@ -94,12 +100,14 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     const lists = getTaskLists(state);
     return {
       ...lists,
+      historyEntries: getHistoryEntries(state),
       streaks: getStreakSummary(state),
       addTask,
       updateTask,
       deleteTask,
       completeItem,
       getTask,
+      getHistoryDay: (date: string) => getHistoryDayFromState(state, date),
     };
   }, [addTask, completeItem, deleteTask, getTask, state, updateTask]);
 

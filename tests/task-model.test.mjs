@@ -7,6 +7,8 @@ import {
   createEmptyState,
   deleteTask,
   getDaySummary,
+  getHistoryDay,
+  getHistoryEntries,
   getStreakSummary,
   getTaskLists,
   reconcileState,
@@ -156,4 +158,27 @@ test('deleting a daily task removes open work while preserving earlier history',
   assert.equal(getTaskLists(state, '2026-06-02').todayItems.length, 0);
   assert.equal(getDaySummary(state, '2026-06-01').dailyRhythm, 'incomplete');
   assert.equal(getDaySummary(state, '2026-06-02').dailyRhythm, 'paused');
+});
+
+test('history records completed work by completion date', () => {
+  let state = createEmptyState('2026-06-01');
+  state = addTask(state, { text: 'Send note', kind: 'oneTime' }, '2026-06-01');
+  state = addTask(
+    state,
+    { text: 'Breathe', kind: 'daily', schedule: 'everyday', accumulate: true },
+    '2026-06-01'
+  );
+  state = completeListItem(state, getTaskLists(state, '2026-06-01').todayItems[0], '2026-06-01');
+  state = reconcileState(state, '2026-06-02');
+  state = completeListItem(state, getTaskLists(state, '2026-06-02').todayItems[0], '2026-06-02');
+  state = completeListItem(state, getTaskLists(state, '2026-06-02').todayItems[0], '2026-06-02');
+
+  const history = getHistoryEntries(state);
+  const juneSecond = getHistoryDay(state, '2026-06-02');
+
+  assert.equal(history.length, 3);
+  assert.equal(juneSecond.entries.length, 2);
+  assert.equal(juneSecond.entries[0].text, 'Breathe');
+  assert.equal(juneSecond.entries[0].scheduledDate, '2026-06-01');
+  assert.equal(juneSecond.summary.cleanSlate, 'complete');
 });

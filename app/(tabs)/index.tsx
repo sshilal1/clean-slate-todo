@@ -88,13 +88,22 @@ export default function TodayScreen() {
             >
               {displayHeading}
             </Animated.Text>
-            <Pressable
-              accessibilityLabel="Settings"
-              onPress={() => router.push('/settings')}
-              style={styles.settingsButton}
-            >
-              <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityLabel="History"
+                onPress={() => router.push('/history')}
+                style={styles.headerButton}
+              >
+                <Ionicons name="time-outline" size={22} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Settings"
+                onPress={() => router.push('/settings')}
+                style={styles.headerButton}
+              >
+                <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
+              </Pressable>
+            </View>
           </View>
           <StreakSummary streaks={streaks} onEditTask={openEditTask} />
         </View>
@@ -177,7 +186,12 @@ const styles = StyleSheet.create({
     fontWeight: '300',
     letterSpacing: -0.5,
   },
-  settingsButton: {
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  headerButton: {
     padding: 6,
   },
   content: {

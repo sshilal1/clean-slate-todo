@@ -70,6 +70,22 @@ export interface StreakSummary {
   trackedTasks: { taskId: string; text: string; streak: number }[];
 }
 
+export interface HistoryEntry {
+  id: string;
+  taskId: string;
+  text: string;
+  kind: TaskKind;
+  completedAt: number;
+  completedDate: LocalDate;
+  scheduledDate?: LocalDate;
+}
+
+export interface HistoryDay {
+  date: LocalDate;
+  entries: HistoryEntry[];
+  summary: DaySummary;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function formatLocalDate(date = new Date()): LocalDate {
@@ -543,6 +559,47 @@ export function getStreakSummary(
       date => getDaySummary(state, date).dailyRhythm
     ),
     trackedTasks,
+  };
+}
+
+export function getHistoryEntries(state: PersistedTaskState) {
+  const taskById = new Map(state.tasks.map(task => [task.id, task]));
+  const completedTasks: HistoryEntry[] = state.tasks
+    .filter(task => task.kind === 'oneTime' && task.completedAt && task.completedDate)
+    .map(task => ({
+      id: `oneTime:${task.id}`,
+      taskId: task.id,
+      text: task.text,
+      kind: task.kind,
+      completedAt: task.completedAt!,
+      completedDate: task.completedDate!,
+    }));
+
+  const completedOccurrences: HistoryEntry[] = state.dailyOccurrences
+    .filter(occurrence => occurrence.completedAt && occurrence.completedDate)
+    .map(occurrence => ({
+      id: `daily:${occurrence.id}`,
+      taskId: occurrence.taskId,
+      text: taskById.get(occurrence.taskId)?.text ?? 'Completed task',
+      kind: 'daily',
+      completedAt: occurrence.completedAt!,
+      completedDate: occurrence.completedDate!,
+      scheduledDate: occurrence.scheduledDate,
+    }));
+
+  return [...completedTasks, ...completedOccurrences].sort((left, right) => {
+    if (right.completedDate !== left.completedDate) {
+      return compareDates(right.completedDate, left.completedDate);
+    }
+    return right.completedAt - left.completedAt;
+  });
+}
+
+export function getHistoryDay(state: PersistedTaskState, date: LocalDate): HistoryDay {
+  return {
+    date,
+    entries: getHistoryEntries(state).filter(entry => entry.completedDate === date),
+    summary: getDaySummary(state, date),
   };
 }
 
