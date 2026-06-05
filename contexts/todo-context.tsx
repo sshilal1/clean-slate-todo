@@ -29,11 +29,13 @@ import {
   TaskListItem,
   updateTask as updateTaskInState,
 } from '@/lib/task-model';
+import { TODO_STORAGE_KEY } from '@/lib/storage-backup';
 
 interface TodoContextType {
   todayItems: TaskListItem[];
   laterItems: TaskListItem[];
   historyEntries: HistoryEntry[];
+  taskState: PersistedTaskState;
   streaks: ReturnType<typeof getStreakSummary>;
   addTask: (input: TaskInput) => void;
   updateTask: (id: string, input: TaskInput) => void;
@@ -41,16 +43,16 @@ interface TodoContextType {
   completeItem: (item: TaskListItem) => void;
   getTask: (id: string) => TaskDefinition | undefined;
   getHistoryDay: (date: string) => HistoryDay;
+  replaceTaskState: (nextState: PersistedTaskState) => void;
 }
 
 const TodoContext = createContext<TodoContextType | undefined>(undefined);
-const STORAGE_KEY = '@clean_slate_todos';
 
 export function TodoProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedTaskState>();
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then(stored => {
+    AsyncStorage.getItem(TODO_STORAGE_KEY).then(stored => {
       let parsed: unknown;
       try {
         parsed = stored ? JSON.parse(stored) : undefined;
@@ -62,7 +64,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (state) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state) AsyncStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
   useEffect(() => {
@@ -95,12 +97,17 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     [state]
   );
 
+  const replaceTaskState = useCallback((nextState: PersistedTaskState) => {
+    setState(reconcileState(nextState, formatLocalDate()));
+  }, []);
+
   const value = useMemo(() => {
     if (!state) return undefined;
     const lists = getTaskLists(state);
     return {
       ...lists,
       historyEntries: getHistoryEntries(state),
+      taskState: state,
       streaks: getStreakSummary(state),
       addTask,
       updateTask,
@@ -108,8 +115,9 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       completeItem,
       getTask,
       getHistoryDay: (date: string) => getHistoryDayFromState(state, date),
+      replaceTaskState,
     };
-  }, [addTask, completeItem, deleteTask, getTask, state, updateTask]);
+  }, [addTask, completeItem, deleteTask, getTask, replaceTaskState, state, updateTask]);
 
   if (!value) return null;
   return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;

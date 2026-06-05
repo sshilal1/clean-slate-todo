@@ -18,6 +18,7 @@ import {
   sanitizeDisplayPreferences,
   scaleFontSize,
 } from '@/lib/display-preferences';
+import { DISPLAY_STORAGE_KEY } from '@/lib/storage-backup';
 import { formatLocalDate } from '@/lib/task-model';
 
 interface DisplayPreferencesContextType extends DisplayPreferences {
@@ -28,13 +29,13 @@ interface DisplayPreferencesContextType extends DisplayPreferences {
   setHeading: (heading: string) => void;
   setPrompt: (prompt: string) => void;
   setRotateWordsDaily: (rotate: boolean) => void;
+  replaceDisplayPreferences: (preferences: DisplayPreferences) => void;
   textSize: (size: number) => number;
 }
 
 const DisplayPreferencesContext = createContext<DisplayPreferencesContextType | undefined>(
   undefined
 );
-const STORAGE_KEY = '@clean_slate_display_preferences';
 
 export function DisplayPreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState(DEFAULT_DISPLAY_PREFERENCES);
@@ -42,7 +43,7 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then(stored => {
+    AsyncStorage.getItem(DISPLAY_STORAGE_KEY).then(stored => {
       let parsed: unknown;
       try {
         parsed = stored ? JSON.parse(stored) : undefined;
@@ -55,7 +56,7 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
   }, []);
 
   useEffect(() => {
-    if (loaded) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    if (loaded) AsyncStorage.setItem(DISPLAY_STORAGE_KEY, JSON.stringify(preferences));
   }, [loaded, preferences]);
 
   useEffect(() => {
@@ -91,6 +92,10 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
     setPreferences(current => ({ ...current, rotateWordsDaily }));
   }, []);
 
+  const replaceDisplayPreferences = useCallback((nextPreferences: DisplayPreferences) => {
+    setPreferences(sanitizeDisplayPreferences(nextPreferences));
+  }, []);
+
   const value = useMemo(() => {
     const words = resolveDisplayWords(preferences, today);
     return {
@@ -102,6 +107,7 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
       setHeading,
       setPrompt,
       setRotateWordsDaily,
+      replaceDisplayPreferences,
       textSize: (size: number) => scaleFontSize(size, preferences.fontScale),
     };
   }, [
@@ -111,6 +117,7 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
     setHeading,
     setPrompt,
     setRotateWordsDaily,
+    replaceDisplayPreferences,
     today,
   ]);
 
