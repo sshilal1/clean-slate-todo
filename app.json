@@ -2,7 +2,7 @@
   "expo": {
     "name": "Clean Slate - Todo",
     "slug": "clean-slate-todo",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cleanslatetodo",
@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.shilale45.clean-slate-todo",
-      "buildNumber": "4",
+      "buildNumber": "6",
       "appleTeamId": "TVSD4K4S6K",
       "config": {
         "usesNonExemptEncryption": false
@@ -39,8 +39,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FDF6E3",
+          "backgroundColor": "#2C2A26",
           "dark": {
+            "image": "./assets/images/splash-icon.png",
             "backgroundColor": "#2C2A26"
           }
         }
