@@ -94,6 +94,7 @@ scripts/
   prepare-ios-upload.js  - Prebuild iOS, install pods, and open Xcode
 
 IOS_TESTFLIGHT.md        - One-time Apple setup and repeatable upload guide
+MONETIZATION.md          - One-time "Clean Slate Plus" IAP plan (next major initiative)
 ```
 
 ## Key Dependencies
@@ -115,6 +116,13 @@ IOS_TESTFLIGHT.md        - One-time Apple setup and repeatable upload guide
 - **Archive** - optional tab to view completed todos history
 
 ## Next Steps
+
+> **Next major initiative: monetization.** A one-time **"Clean Slate Plus"** in-app
+> purchase (~$3.99) that unlocks premium features (extra themes/fonts, Goals, History,
+> Backup). No ads, no subscription. Full phased plan, naming, and resume checklist live
+> in **[`MONETIZATION.md`](MONETIZATION.md)**. Dashboard setup (App Store Connect +
+> RevenueCat) is manual and comes first; the SDK/paywall/gating code can be scaffolded
+> after. Price and exact gating set still need a final confirm — see that doc.
 
 The first internal TestFlight build is deployed. Suggested priority order:
 
