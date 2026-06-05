@@ -15,6 +15,7 @@ import { Timing } from '@/constants/theme';
 import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useFont } from '@/contexts/font-context';
 import { useTheme } from '@/contexts/theme-context';
+import { playCompletionHaptic } from '@/lib/haptics';
 import { describeDate, TaskListItem } from '@/lib/task-model';
 
 interface TodoItemProps {
@@ -45,6 +46,7 @@ export function TodoItem({ todo, onComplete, onEdit, quiet = false }: TodoItemPr
   const handlePress = () => {
     if (completing) return;
     setCompleting(true);
+    playCompletionHaptic();
 
     // A stacked task clears one repetition and stays in place. Acknowledge the
     // tap with a gentle dim-and-settle rather than the full fade-away.

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AppState } from 'react-native';
@@ -19,28 +20,47 @@ import {
   getHistoryEntries,
   getStreakSummary,
   getTaskLists,
+  GoalListItem,
   HistoryDay,
   HistoryEntry,
+  logGoalProgress,
   migrateStoredState,
   PersistedTaskState,
   reconcileState,
   TaskDefinition,
   TaskInput,
   TaskListItem,
+  undoGoalProgress,
   updateTask as updateTaskInState,
 } from '@/lib/task-model';
+import { playStreakHaptic } from '@/lib/haptics';
 import { TODO_STORAGE_KEY } from '@/lib/storage-backup';
+
+type Streaks = ReturnType<typeof getStreakSummary>;
+
+function hasStreakIncremented(before: Streaks, after: Streaks) {
+  if (after.cleanSlate > before.cleanSlate) return true;
+  if (after.dailyRhythm > before.dailyRhythm) return true;
+
+  const previousTracked = new Map(
+    before.trackedTasks.map(task => [task.taskId, task.streak])
+  );
+  return after.trackedTasks.some(task => task.streak > (previousTracked.get(task.taskId) ?? 0));
+}
 
 interface TodoContextType {
   todayItems: TaskListItem[];
   laterItems: TaskListItem[];
+  goalItems: GoalListItem[];
   historyEntries: HistoryEntry[];
   taskState: PersistedTaskState;
-  streaks: ReturnType<typeof getStreakSummary>;
+  streaks: Streaks;
   addTask: (input: TaskInput) => void;
   updateTask: (id: string, input: TaskInput) => void;
   deleteTask: (id: string) => void;
   completeItem: (item: TaskListItem) => void;
+  logGoal: (taskId: string) => void;
+  undoGoal: (taskId: string) => void;
   getTask: (id: string) => TaskDefinition | undefined;
   getHistoryDay: (date: string) => HistoryDay;
   replaceTaskState: (nextState: PersistedTaskState) => void;
@@ -50,6 +70,7 @@ const TodoContext = createContext<TodoContextType | undefined>(undefined);
 
 export function TodoProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedTaskState>();
+  const streakHapticsPlayed = useRef(new Set<string>());
 
   useEffect(() => {
     AsyncStorage.getItem(TODO_STORAGE_KEY).then(stored => {
@@ -89,7 +110,38 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeItem = useCallback((item: TaskListItem) => {
-    setState(current => current && completeListItem(current, item));
+    setState(current => {
+      if (!current) return current;
+
+      const beforeStreaks = getStreakSummary(current);
+      const nextState = completeListItem(current, item);
+      const afterStreaks = getStreakSummary(nextState);
+      const hapticKey = [
+        formatLocalDate(),
+        item.id,
+        afterStreaks.cleanSlate,
+        afterStreaks.dailyRhythm,
+        ...afterStreaks.trackedTasks.map(task => `${task.taskId}:${task.streak}`),
+      ].join(':');
+      if (
+        nextState !== current &&
+        hasStreakIncremented(beforeStreaks, afterStreaks) &&
+        !streakHapticsPlayed.current.has(hapticKey)
+      ) {
+        streakHapticsPlayed.current.add(hapticKey);
+        playStreakHaptic();
+      }
+
+      return nextState;
+    });
+  }, []);
+
+  const logGoal = useCallback((taskId: string) => {
+    setState(current => current && logGoalProgress(current, taskId));
+  }, []);
+
+  const undoGoal = useCallback((taskId: string) => {
+    setState(current => current && undoGoalProgress(current, taskId));
   }, []);
 
   const getTask = useCallback(
@@ -113,11 +165,23 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       updateTask,
       deleteTask,
       completeItem,
+      logGoal,
+      undoGoal,
       getTask,
       getHistoryDay: (date: string) => getHistoryDayFromState(state, date),
       replaceTaskState,
     };
-  }, [addTask, completeItem, deleteTask, getTask, replaceTaskState, state, updateTask]);
+  }, [
+    addTask,
+    completeItem,
+    deleteTask,
+    getTask,
+    logGoal,
+    replaceTaskState,
+    state,
+    undoGoal,
+    updateTask,
+  ]);
 
   if (!value) return null;
   return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;

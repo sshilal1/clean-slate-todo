@@ -12,6 +12,7 @@ A zen, minimal todo app focused on calm and peace. The core idea: when you compl
 - Daily tasks support every-day, weekday, or weekend schedules
 - Daily tasks can optionally end on a chosen date
 - **Accumulating daily** tasks carry missed repetitions forward and clear one repetition per check; a stacked card with a count badge shows the remaining repetitions
+- **Goals** set a flexible quota (e.g. `Gym 3x a week`, `Deep clean 2x a month`) and rest in a quiet **This week**/**This month** zone; tap to log each rep with a brief undo, capped at the target. Goals never block today's clean slate or affect streaks, and progress resets on the week (Monday) or month boundary
 - Todos can be edited or deleted from the visible ellipsis button or by long press
 - **Streak tracking**: clean slate, daily rhythm, and optional tracked-task streaks
 - Days without scheduled work pause streaks instead of breaking or inflating them
@@ -66,7 +67,8 @@ app/
 components/
   todo-item.tsx         - Individual todo with fade animation
   todo-input.tsx        - Text input that opens task setup
-  task-setup-sheet.tsx  - Add/edit/delete task sheet
+  task-setup-sheet.tsx  - Add/edit/delete task sheet (one-time, daily, goal)
+  goal-item.tsx         - Quiet weekly/monthly goal row with tap-to-log and undo
   streak-summary.tsx    - Quiet streak line and detail modal
   empty-state.tsx       - Breathing clean-slate animation
 
@@ -121,8 +123,8 @@ The first internal TestFlight build is deployed. Suggested priority order:
 3. ~~Add a calm keyboard-dismiss treatment when the task list is crowded.~~ **Done.** The list dismisses the keyboard on drag (`keyboardDismissMode="on-drag"`), and the input shows a small chevron-down dismiss button while focused and empty. Background taps already dismissed via `keyboardShouldPersistTaps="handled"`.
 4. ~~Add a dedicated **History** screen reachable from Settings so the Today screen remains quiet.~~ **Done.** History now opens from a tiny clock icon beside Settings, keeping completed work one tap away without making Settings feel like navigation. The screen has a subtle month activity grid, selected-date completed-task list, and compact accomplishment/streak summaries. It remains read-only so it does not become a second task-management screen.
 5. ~~Finalize the v1 storage plan alongside History.~~ **Done.** The app remains local-first with versioned AsyncStorage, and Settings now includes a compact JSON backup section. Export includes tasks, completion history, theme, font, and wording/text-size preferences; import validates the backup and restores those saved values. Account-based sync is still deferred until there is a clear need.
-6. Add **weekly goals** for flexible habits such as `Gym 2x this week`. Keep them separate from strict daily tasks: show quiet progress such as `Gym  1 of 2`, reset on a chosen weekly boundary, and do not block today's clean slate.
-7. Add gentle completion haptics and consider a distinct, restrained haptic tap when a streak increments.
+6. ~~Add **weekly goals** for flexible habits such as `Gym 2x this week`.~~ **Done.** A third task kind, **Goal**, holds a target count over a `week` or `month` period (covers "gym 3x a week", "twice a month"). Goals live in a quiet **This week** / **This month** zone below today's tasks and **never** count toward the clean-slate empty state or streaks — `getDaySummary` filters out goal logs by task kind. Each tap logs one repetition with a gentle dim-and-settle and a brief inline **Undo**; logging caps at the target and a faint "Done · this week" state rests until the period turns over. Progress is derived from completed logs within the current period window, so resets need no midnight job; logged reps flow into History automatically. Local-first, no storage version bump.
+7. ~~Add gentle completion haptics and consider a distinct, restrained haptic tap when a streak increments.~~ **Done.** Completing a task now plays a subtle selection haptic immediately, and a delayed light impact plays only when the resulting state increments the clean-slate, rhythm, or tracked-task streak. Still worth confirming the feel on device.
 8. Review the 22 transitive `npm audit` findings reported after dependency alignment. Avoid `npm audit fix --force` without checking Expo compatibility.
 9. Let the installed TestFlight build cross local midnight, then verify persistence, daily rollover, accumulating carryover, wording rotation, and streak changes.
 
@@ -145,6 +147,7 @@ Device validation still owed for the recent UI work (verified only via tests, ts
 - Stacked daily task: tapping clears one repetition with a gentle dim-and-settle, the count badge decrements, and the remaining stack stays visible in place (last repetition should fade away normally)
 - Rhythm detail modal: the per-task ellipsis closes the modal and opens the edit/delete sheet cleanly, including for a daily task that is off-schedule today
 - Keyboard dismiss: drag-to-dismiss while the list is crowded, and the chevron-down button appears only when the input is focused and empty (its `onPress` should fire even though `onBlur` hides it)
+- Weekly/monthly goals: tapping a goal row logs one rep with a dim-and-settle, the dots/count advance, and a brief **Undo** appears (and actually reverts); the goal never blocks the clean-slate empty state; hitting the target settles into a faint "Done" state; progress reads zero after crossing the week (Monday) or month boundary on device
 
 ## Verification
 

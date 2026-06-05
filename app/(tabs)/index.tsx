@@ -14,6 +14,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
+import { GoalItem } from '@/components/goal-item';
 import { StreakSummary } from '@/components/streak-summary';
 import { TaskSetupSheet } from '@/components/task-setup-sheet';
 import { TodoInput } from '@/components/todo-input';
@@ -28,11 +29,14 @@ export default function TodayScreen() {
   const {
     todayItems,
     laterItems,
+    goalItems,
     streaks,
     addTask,
     updateTask,
     deleteTask,
     completeItem,
+    logGoal,
+    undoGoal,
     getTask,
   } = useTodos();
   const insets = useSafeAreaInsets();
@@ -131,6 +135,37 @@ export default function TodayScreen() {
             </View>
           )}
 
+          {/* When today has tasks, keep the quiet goal/Later sections resting at the
+              bottom instead of riding up under the list. The empty state already
+              fills this space on a clean slate. */}
+          {todayItems.length > 0 && (goalItems.length > 0 || laterItems.length > 0) && (
+            <View style={styles.bottomSpacer} />
+          )}
+
+          {goalItems.length > 0 &&
+            (['week', 'month'] as const).map(period => {
+              const periodGoals = goalItems.filter(goal => goal.period === period);
+              if (periodGoals.length === 0) return null;
+              return (
+                <View key={period} style={styles.goals}>
+                  <Text
+                    style={[styles.sectionTitle, { color: colors.textFaint, fontSize: textSize(13) }, fontStyle]}
+                  >
+                    {period === 'week' ? 'This week' : 'This month'}
+                  </Text>
+                  {periodGoals.map(goal => (
+                    <GoalItem
+                      key={goal.id}
+                      goal={goal}
+                      onLog={logGoal}
+                      onUndo={undoGoal}
+                      onEdit={openEditTask}
+                    />
+                  ))}
+                </View>
+              );
+            })}
+
           {laterItems.length > 0 && (
             <View style={styles.later}>
               <Text style={[styles.sectionTitle, { color: colors.textFaint, fontSize: textSize(13) }, fontStyle]}>Later</Text>
@@ -202,6 +237,13 @@ const styles = StyleSheet.create({
   emptyWrap: {
     minHeight: 260,
     flexGrow: 1,
+  },
+  bottomSpacer: {
+    flexGrow: 1,
+    minHeight: 22,
+  },
+  goals: {
+    paddingTop: 22,
   },
   later: {
     paddingTop: 22,

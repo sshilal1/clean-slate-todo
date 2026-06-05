@@ -258,7 +258,9 @@ export default function HistoryScreen() {
                     ? `from ${entry.scheduledDate}`
                     : entry.kind === 'daily'
                       ? 'daily'
-                      : 'one-time';
+                      : entry.kind === 'goal'
+                        ? 'goal'
+                        : 'one-time';
                 return (
                   <View key={entry.id} style={[styles.entryRow, { backgroundColor: colors.surface }]}>
                     <View style={[styles.entryMark, { backgroundColor: colors.accent }]} />
