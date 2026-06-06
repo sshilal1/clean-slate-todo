@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { THEME_STORAGE_KEY } from '@/lib/storage-backup';
 
 export type ThemeId = 'parchment' | 'mist' | 'blossom';
 
@@ -103,8 +104,6 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const STORAGE_KEY = '@clean_slate_theme';
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>('parchment');
   const [loaded, setLoaded] = useState(false);
@@ -113,7 +112,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [colorScheme, setColorScheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then(stored => {
+    AsyncStorage.getItem(THEME_STORAGE_KEY).then(stored => {
       if (stored && VALID_THEMES.includes(stored as ThemeId)) {
         setThemeState(stored as ThemeId);
       }
@@ -123,7 +122,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (newTheme: ThemeId) => {
     setThemeState(newTheme);
-    AsyncStorage.setItem(STORAGE_KEY, newTheme);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme);
   };
 
   const themeOption = themeOptions.find(t => t.id === theme) || themeOptions[0];

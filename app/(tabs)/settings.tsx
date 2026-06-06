@@ -8,7 +8,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useDisplayPreferences } from '@/contexts/display-preferences-context';
 import { useTheme, themeOptions } from '@/contexts/theme-context';
 import { useFont, fontOptions, FontFamily, getFontStyle } from '@/contexts/font-context';
+import { useTodos } from '@/contexts/todo-context';
 import { HEADING_PRESETS, PROMPT_PRESETS } from '@/lib/display-preferences';
+import { parseBackupJson, serializeBackup } from '@/lib/storage-backup';
 
 function ThemeOption({
   name,
@@ -190,6 +192,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { colors, theme, setTheme } = useTheme();
   const { font, setFont, fontStyle } = useFont();
+  const { taskState, replaceTaskState } = useTodos();
   const {
     fontScale,
     heading,
@@ -200,8 +203,52 @@ export default function SettingsScreen() {
     setHeading,
     setPrompt,
     setRotateWordsDaily,
+    replaceDisplayPreferences,
     textSize,
   } = useDisplayPreferences();
+  const [backupMode, setBackupMode] = useState<'export' | 'import'>();
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupJson, setBackupJson] = useState('');
+  const [restoreText, setRestoreText] = useState('');
+  const [backupMessage, setBackupMessage] = useState('');
+
+  const displayPreferences = {
+    fontScale,
+    heading,
+    prompt,
+    rotateWordsDaily,
+  };
+
+  const showExport = () => {
+    setBackupJson(serializeBackup({
+      todos: taskState,
+      theme,
+      font,
+      displayPreferences,
+    }));
+    setBackupMode('export');
+    setBackupMessage('Copy this JSON and keep it somewhere safe.');
+  };
+
+  const showImport = () => {
+    setBackupMode('import');
+    setBackupMessage('Paste a Clean Slate backup JSON to restore it here.');
+  };
+
+  const restoreBackup = () => {
+    const backup = parseBackupJson(restoreText);
+    if (!backup) {
+      setBackupMessage('That backup does not look valid.');
+      return;
+    }
+
+    replaceTaskState(backup.todos);
+    setTheme(backup.theme);
+    setFont(backup.font);
+    replaceDisplayPreferences(backup.displayPreferences);
+    setRestoreText('');
+    setBackupMessage('Backup restored.');
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -316,6 +363,106 @@ export default function SettingsScreen() {
 
         <PhraseSetting label="Heading" value={heading} presets={HEADING_PRESETS} onSelect={setHeading} />
         <PhraseSetting label="Prompt" value={prompt} presets={PROMPT_PRESETS} onSelect={setPrompt} />
+
+        <View style={styles.backupWrap}>
+          <Pressable
+            accessibilityLabel="Backup"
+            accessibilityState={{ expanded: backupOpen }}
+            onPress={() => setBackupOpen(open => !open)}
+            style={[styles.backupToggle, { backgroundColor: colors.surface }]}
+          >
+            <View style={styles.backupToggleContent}>
+              <Text style={[styles.backupToggleTitle, { color: colors.text, fontSize: textSize(16) }, fontStyle]}>
+                Backup
+              </Text>
+              <Text style={[styles.backupToggleDescription, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
+                Export or restore saved data
+              </Text>
+            </View>
+            <Ionicons
+              name={backupOpen ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={colors.textFaint}
+            />
+          </Pressable>
+
+          {backupOpen && (
+            <View style={[styles.backupPanel, { backgroundColor: colors.surface }]}>
+              <View style={styles.backupActions}>
+                <Pressable
+                  accessibilityLabel="Export backup JSON"
+                  onPress={showExport}
+                  style={[styles.backupButton, { backgroundColor: colors.accent }]}
+                >
+                  <Text style={[styles.backupButtonText, { color: colors.background, fontSize: textSize(13) }, fontStyle]}>
+                    Export JSON
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityLabel="Import backup JSON"
+                  onPress={showImport}
+                  style={[styles.backupButton, styles.backupSecondaryButton, { borderColor: colors.accent }]}
+                >
+                  <Text style={[styles.backupButtonText, { color: colors.text, fontSize: textSize(13) }, fontStyle]}>
+                    Import JSON
+                  </Text>
+                </Pressable>
+              </View>
+
+              {backupMode === 'export' && (
+                <TextInput
+                  accessibilityLabel="Backup JSON"
+                  value={backupJson}
+                  editable={false}
+                  multiline
+                  selectTextOnFocus
+                  style={[
+                    styles.backupTextBox,
+                    { color: colors.text, backgroundColor: colors.background, fontSize: textSize(12) },
+                  ]}
+                />
+              )}
+
+              {backupMode === 'import' && (
+                <>
+                  <TextInput
+                    accessibilityLabel="Paste backup JSON"
+                    value={restoreText}
+                    onChangeText={setRestoreText}
+                    multiline
+                    placeholder="Paste backup JSON"
+                    placeholderTextColor={colors.textFaint}
+                    style={[
+                      styles.backupTextBox,
+                      styles.restoreTextBox,
+                      { color: colors.text, backgroundColor: colors.background, fontSize: textSize(13) },
+                      fontStyle,
+                    ]}
+                  />
+                  <Pressable
+                    accessibilityLabel="Restore backup"
+                    onPress={restoreBackup}
+                    style={[
+                      styles.restoreButton,
+                      { backgroundColor: restoreText.trim() ? colors.accent : colors.accentFaint },
+                    ]}
+                    disabled={!restoreText.trim()}
+                  >
+                    <Text style={[styles.restoreButtonText, { color: colors.background, fontSize: textSize(13) }, fontStyle]}>
+                      Restore backup
+                    </Text>
+                  </Pressable>
+                </>
+              )}
+
+              {backupMessage ? (
+                <Text style={[styles.backupMessage, { color: colors.textFaint, fontSize: textSize(12) }, fontStyle]}>
+                  {backupMessage}
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </View>
 
         <Text style={[styles.hint, { color: colors.textFaint, fontSize: textSize(13) }, fontStyle]}>
           Your choices are saved automatically
@@ -476,6 +623,76 @@ const styles = StyleSheet.create({
   },
   rotationDescription: {
     fontSize: 13,
+  },
+  backupWrap: {
+    marginTop: 8,
+  },
+  backupToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 16,
+  },
+  backupToggleContent: {
+    flex: 1,
+  },
+  backupToggleTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 3,
+  },
+  backupToggleDescription: {
+    fontSize: 13,
+  },
+  backupPanel: {
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 8,
+  },
+  backupActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  backupButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  backupSecondaryButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+  },
+  backupButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  backupTextBox: {
+    minHeight: 120,
+    maxHeight: 220,
+    borderRadius: 10,
+    marginTop: 12,
+    padding: 12,
+    textAlignVertical: 'top',
+  },
+  restoreTextBox: {
+    minHeight: 96,
+  },
+  restoreButton: {
+    alignItems: 'center',
+    borderRadius: 10,
+    marginTop: 10,
+    paddingVertical: 11,
+  },
+  restoreButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  backupMessage: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 10,
   },
   check: {
     width: 22,

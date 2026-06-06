@@ -1,6 +1,7 @@
 export type LocalDate = string;
-export type TaskKind = 'oneTime' | 'daily';
+export type TaskKind = 'oneTime' | 'daily' | 'goal';
 export type DailySchedule = 'everyday' | 'weekdays' | 'weekends';
+export type GoalPeriod = 'week' | 'month';
 
 export interface TaskDefinition {
   id: string;
@@ -13,6 +14,8 @@ export interface TaskDefinition {
   dailyUntil?: LocalDate;
   accumulate?: boolean;
   trackStreak?: boolean;
+  period?: GoalPeriod;
+  target?: number;
   completedAt?: number;
   completedDate?: LocalDate;
   archivedAt?: number;
@@ -46,6 +49,8 @@ export interface TaskInput {
   dailyUntil?: LocalDate;
   accumulate?: boolean;
   trackStreak?: boolean;
+  period?: GoalPeriod;
+  target?: number;
 }
 
 export interface TaskListItem {
@@ -59,6 +64,16 @@ export interface TaskListItem {
   accumulate: boolean;
 }
 
+export interface GoalListItem {
+  id: string;
+  taskId: string;
+  text: string;
+  period: GoalPeriod;
+  target: number;
+  completed: number;
+  periodLabel: string;
+}
+
 export interface DaySummary {
   cleanSlate: 'paused' | 'complete' | 'incomplete';
   dailyRhythm: 'paused' | 'complete' | 'incomplete';
@@ -68,6 +83,22 @@ export interface StreakSummary {
   cleanSlate: number;
   dailyRhythm: number;
   trackedTasks: { taskId: string; text: string; streak: number }[];
+}
+
+export interface HistoryEntry {
+  id: string;
+  taskId: string;
+  text: string;
+  kind: TaskKind;
+  completedAt: number;
+  completedDate: LocalDate;
+  scheduledDate?: LocalDate;
+}
+
+export interface HistoryDay {
+  date: LocalDate;
+  entries: HistoryEntry[];
+  summary: DaySummary;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -121,6 +152,55 @@ export function taskRunsOnDate(task: TaskDefinition, date: LocalDate) {
   if (task.schedule === 'weekdays') return weekday >= 1 && weekday <= 5;
   if (task.schedule === 'weekends') return weekday === 0 || weekday === 6;
   return true;
+}
+
+function startOfWeek(date: LocalDate): LocalDate {
+  // Weeks start on Monday so a goal's quiet progress resets with the work week.
+  const sinceMonday = (dayOfWeek(date) + 6) % 7;
+  return addDays(date, -sinceMonday);
+}
+
+function monthBounds(date: LocalDate): { start: LocalDate; end: LocalDate } {
+  const [year, month] = date.split('-').map(Number);
+  const start = `${year}-${String(month).padStart(2, '0')}-01`;
+  const end = formatLocalDate(new Date(year, month, 0, 12));
+  return { start, end };
+}
+
+export function periodRange(period: GoalPeriod, date: LocalDate) {
+  if (period === 'week') {
+    const start = startOfWeek(date);
+    return { start, end: addDays(start, 6) };
+  }
+  return monthBounds(date);
+}
+
+export function describePeriod(period: GoalPeriod) {
+  return period === 'week' ? 'This week' : 'This month';
+}
+
+function goalTaskIds(state: PersistedTaskState) {
+  return new Set(
+    state.tasks.filter(task => task.kind === 'goal').map(task => task.id)
+  );
+}
+
+export function countGoalProgress(
+  state: PersistedTaskState,
+  taskId: string,
+  date: LocalDate
+) {
+  const task = state.tasks.find(item => item.id === taskId);
+  if (!task || task.kind !== 'goal') return 0;
+  const { start, end } = periodRange(task.period ?? 'week', date);
+  return state.dailyOccurrences.filter(
+    occurrence =>
+      occurrence.taskId === taskId &&
+      !occurrence.dismissedAt &&
+      occurrence.completedDate &&
+      compareDates(occurrence.completedDate, start) >= 0 &&
+      compareDates(occurrence.completedDate, end) <= 0
+  ).length;
 }
 
 export function createEmptyState(today = formatLocalDate()): PersistedTaskState {
@@ -219,12 +299,17 @@ export function addTask(
     createdDate: today,
     ...(input.kind === 'oneTime'
       ? { dueDate: input.dueDate }
-      : {
-          schedule: input.schedule ?? 'everyday',
-          dailyUntil: input.dailyUntil,
-          accumulate: Boolean(input.accumulate),
-          trackStreak: Boolean(input.trackStreak),
-        }),
+      : input.kind === 'goal'
+        ? {
+            period: input.period ?? 'week',
+            target: Math.max(1, Math.round(input.target ?? 1)),
+          }
+        : {
+            schedule: input.schedule ?? 'everyday',
+            dailyUntil: input.dailyUntil,
+            accumulate: Boolean(input.accumulate),
+            trackStreak: Boolean(input.trackStreak),
+          }),
   };
 
   const dailyOccurrences = [...state.dailyOccurrences];
@@ -257,6 +342,9 @@ export function updateTask(
     dailyUntil: input.kind === 'daily' ? input.dailyUntil : undefined,
     accumulate: input.kind === 'daily' ? Boolean(input.accumulate) : undefined,
     trackStreak: input.kind === 'daily' ? Boolean(input.trackStreak) : undefined,
+    period: input.kind === 'goal' ? input.period ?? 'week' : undefined,
+    target:
+      input.kind === 'goal' ? Math.max(1, Math.round(input.target ?? 1)) : undefined,
   };
 
   let dailyOccurrences = state.dailyOccurrences.map(occurrence => {
@@ -322,8 +410,23 @@ function openOccurrences(state: PersistedTaskState, taskId: string, today: Local
 export function getTaskLists(state: PersistedTaskState, today = formatLocalDate()) {
   const todayItems: TaskListItem[] = [];
   const laterItems: TaskListItem[] = [];
+  const goalItems: GoalListItem[] = [];
 
   activeTasks(state).forEach(task => {
+    if (task.kind === 'goal') {
+      const period = task.period ?? 'week';
+      goalItems.push({
+        id: `goal:${task.id}`,
+        taskId: task.id,
+        text: task.text,
+        period,
+        target: Math.max(1, task.target ?? 1),
+        completed: countGoalProgress(state, task.id, today),
+        periodLabel: describePeriod(period),
+      });
+      return;
+    }
+
     if (task.kind === 'oneTime') {
       const item: TaskListItem = {
         id: `oneTime:${task.id}`,
@@ -360,7 +463,7 @@ export function getTaskLists(state: PersistedTaskState, today = formatLocalDate(
   });
 
   laterItems.sort((left, right) => compareDates(left.dueDate!, right.dueDate!));
-  return { todayItems, laterItems };
+  return { todayItems, laterItems, goalItems };
 }
 
 export function completeListItem(
@@ -396,6 +499,59 @@ export function completeListItem(
   };
 }
 
+export function logGoalProgress(
+  state: PersistedTaskState,
+  taskId: string,
+  today = formatLocalDate()
+) {
+  const task = state.tasks.find(item => item.id === taskId);
+  if (!task || task.kind !== 'goal') return state;
+  if (countGoalProgress(state, taskId, today) >= Math.max(1, task.target ?? 1)) {
+    return state;
+  }
+
+  const now = Date.now();
+  const log: DailyOccurrence = {
+    id: createId(`goal-${taskId}-${today}`),
+    taskId,
+    scheduledDate: today,
+    accumulate: false,
+    trackStreak: false,
+    completedAt: now,
+    completedDate: today,
+  };
+  return { ...state, dailyOccurrences: [...state.dailyOccurrences, log] };
+}
+
+export function undoGoalProgress(
+  state: PersistedTaskState,
+  taskId: string,
+  today = formatLocalDate()
+) {
+  const task = state.tasks.find(item => item.id === taskId);
+  if (!task || task.kind !== 'goal') return state;
+
+  const { start, end } = periodRange(task.period ?? 'week', today);
+  const latest = state.dailyOccurrences
+    .filter(
+      occurrence =>
+        occurrence.taskId === taskId &&
+        occurrence.completedAt &&
+        occurrence.completedDate &&
+        compareDates(occurrence.completedDate, start) >= 0 &&
+        compareDates(occurrence.completedDate, end) <= 0
+    )
+    .sort((left, right) => right.completedAt! - left.completedAt!)[0];
+
+  if (!latest) return state;
+  return {
+    ...state,
+    dailyOccurrences: state.dailyOccurrences.filter(
+      occurrence => occurrence.id !== latest.id
+    ),
+  };
+}
+
 function taskActiveOnDate(task: TaskDefinition, date: LocalDate) {
   if (compareDates(task.createdDate, date) > 0) return false;
   if (task.archivedDate && compareDates(task.archivedDate, date) <= 0) return false;
@@ -415,9 +571,11 @@ export function getDaySummary(state: PersistedTaskState, date: LocalDate): DaySu
     return !task.completedDate || compareDates(task.completedDate, date) >= 0;
   });
 
+  const goalIds = goalTaskIds(state);
   const scheduled = state.dailyOccurrences.filter(
     occurrence =>
       occurrence.scheduledDate === date &&
+      !goalIds.has(occurrence.taskId) &&
       occurrenceCountsOnDate(occurrence, date)
   );
 
@@ -543,6 +701,47 @@ export function getStreakSummary(
       date => getDaySummary(state, date).dailyRhythm
     ),
     trackedTasks,
+  };
+}
+
+export function getHistoryEntries(state: PersistedTaskState) {
+  const taskById = new Map(state.tasks.map(task => [task.id, task]));
+  const completedTasks: HistoryEntry[] = state.tasks
+    .filter(task => task.kind === 'oneTime' && task.completedAt && task.completedDate)
+    .map(task => ({
+      id: `oneTime:${task.id}`,
+      taskId: task.id,
+      text: task.text,
+      kind: task.kind,
+      completedAt: task.completedAt!,
+      completedDate: task.completedDate!,
+    }));
+
+  const completedOccurrences: HistoryEntry[] = state.dailyOccurrences
+    .filter(occurrence => occurrence.completedAt && occurrence.completedDate)
+    .map(occurrence => ({
+      id: `daily:${occurrence.id}`,
+      taskId: occurrence.taskId,
+      text: taskById.get(occurrence.taskId)?.text ?? 'Completed task',
+      kind: taskById.get(occurrence.taskId)?.kind ?? 'daily',
+      completedAt: occurrence.completedAt!,
+      completedDate: occurrence.completedDate!,
+      scheduledDate: occurrence.scheduledDate,
+    }));
+
+  return [...completedTasks, ...completedOccurrences].sort((left, right) => {
+    if (right.completedDate !== left.completedDate) {
+      return compareDates(right.completedDate, left.completedDate);
+    }
+    return right.completedAt - left.completedAt;
+  });
+}
+
+export function getHistoryDay(state: PersistedTaskState, date: LocalDate): HistoryDay {
+  return {
+    date,
+    entries: getHistoryEntries(state).filter(entry => entry.completedDate === date),
+    summary: getDaySummary(state, date),
   };
 }
 

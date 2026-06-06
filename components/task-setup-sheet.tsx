@@ -19,6 +19,7 @@ import { useTheme } from '@/contexts/theme-context';
 import {
   DailySchedule,
   formatLocalDate,
+  GoalPeriod,
   isValidLocalDate,
   TaskDefinition,
   TaskInput,
@@ -188,6 +189,8 @@ export function TaskSetupSheet({
   const [dailyUntil, setDailyUntil] = useState('');
   const [accumulate, setAccumulate] = useState(false);
   const [trackStreak, setTrackStreak] = useState(false);
+  const [period, setPeriod] = useState<GoalPeriod>('week');
+  const [target, setTarget] = useState(2);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -199,6 +202,8 @@ export function TaskSetupSheet({
     setDailyUntil(task?.dailyUntil ?? '');
     setAccumulate(Boolean(task?.accumulate));
     setTrackStreak(Boolean(task?.trackStreak));
+    setPeriod(task?.period ?? 'week');
+    setTarget(task?.target ?? 2);
     setError('');
   }, [initialText, task, visible]);
 
@@ -228,12 +233,14 @@ export function TaskSetupSheet({
       kind,
       ...(kind === 'oneTime'
         ? { dueDate: dueDate || undefined }
-        : {
-            schedule,
-            dailyUntil: dailyUntil || undefined,
-            accumulate,
-            trackStreak,
-          }),
+        : kind === 'goal'
+          ? { period, target }
+          : {
+              schedule,
+              dailyUntil: dailyUntil || undefined,
+              accumulate,
+              trackStreak,
+            }),
     });
   };
 
@@ -262,9 +269,10 @@ export function TaskSetupSheet({
             />
 
             <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>Kind</Text>
-            <View style={styles.row}>
+            <View style={styles.wrapRow}>
               <Choice label="One time" selected={kind === 'oneTime'} onPress={() => setKind('oneTime')} />
               <Choice label="Daily" selected={kind === 'daily'} onPress={() => setKind('daily')} />
+              <Choice label="Goal" selected={kind === 'goal'} onPress={() => setKind('goal')} />
             </View>
 
             {kind === 'oneTime' ? (
@@ -279,6 +287,45 @@ export function TaskSetupSheet({
                 />
                 <Text style={[styles.description, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
                   One-time tasks stay with you until they are complete. Future tasks rest quietly in Later.
+                </Text>
+              </>
+            ) : kind === 'goal' ? (
+              <>
+                <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>
+                  How often
+                </Text>
+                <View style={styles.stepperRow}>
+                  <Pressable
+                    accessibilityLabel="Fewer times"
+                    onPress={() => setTarget(value => Math.max(1, value - 1))}
+                    style={[styles.stepperButton, { backgroundColor: colors.surface }]}
+                  >
+                    <Ionicons name="remove" size={20} color={colors.textSecondary} />
+                  </Pressable>
+                  <Text style={[styles.stepperValue, { color: colors.text, fontSize: textSize(20) }, fontStyle]}>
+                    {target}
+                  </Text>
+                  <Pressable
+                    accessibilityLabel="More times"
+                    onPress={() => setTarget(value => Math.min(30, value + 1))}
+                    style={[styles.stepperButton, { backgroundColor: colors.surface }]}
+                  >
+                    <Ionicons name="add" size={20} color={colors.textSecondary} />
+                  </Pressable>
+                  <Text style={[styles.stepperUnit, { color: colors.textSecondary, fontSize: textSize(15) }, fontStyle]}>
+                    {target === 1 ? 'time' : 'times'}
+                  </Text>
+                </View>
+
+                <Text style={[styles.label, { color: colors.textSecondary, fontSize: textSize(12) }, fontStyle]}>Per</Text>
+                <View style={styles.row}>
+                  <Choice label="Per week" selected={period === 'week'} onPress={() => setPeriod('week')} />
+                  <Choice label="Per month" selected={period === 'month'} onPress={() => setPeriod('month')} />
+                </View>
+
+                <Text style={[styles.description, { color: colors.textSecondary, fontSize: textSize(13) }, fontStyle]}>
+                  Goals rest in a quiet {period === 'week' ? '“This week”' : '“This month”'} area and never block
+                  today’s clean slate. Tap to log each time; progress clears when the {period} turns over.
                 </Text>
               </>
             ) : (
@@ -403,6 +450,26 @@ const styles = StyleSheet.create({
   },
   choiceText: {
     fontSize: 14,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  stepperButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperValue: {
+    minWidth: 28,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  stepperUnit: {
+    marginLeft: 2,
   },
   dateInput: {
     borderRadius: 10,

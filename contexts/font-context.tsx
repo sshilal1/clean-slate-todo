@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { useFonts, DancingScript_400Regular } from '@expo-google-fonts/dancing-script';
 import { Caveat_400Regular } from '@expo-google-fonts/caveat';
+import { FONT_STORAGE_KEY } from '@/lib/storage-backup';
 
 export type FontFamily = 'system' | 'rounded' | 'serif' | 'cursiveLight' | 'cursive';
 
@@ -84,8 +85,6 @@ interface FontContextType {
 
 const FontContext = createContext<FontContextType | undefined>(undefined);
 
-const STORAGE_KEY = '@clean_slate_font';
-
 export function FontProvider({ children }: { children: ReactNode }) {
   const [font, setFontState] = useState<FontFamily>('system');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
@@ -96,7 +95,7 @@ export function FontProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then(stored => {
+    AsyncStorage.getItem(FONT_STORAGE_KEY).then(stored => {
       if (stored && VALID_FONTS.includes(stored as FontFamily)) {
         setFontState(stored as FontFamily);
       }
@@ -106,7 +105,7 @@ export function FontProvider({ children }: { children: ReactNode }) {
 
   const setFont = (newFont: FontFamily) => {
     setFontState(newFont);
-    AsyncStorage.setItem(STORAGE_KEY, newFont);
+    AsyncStorage.setItem(FONT_STORAGE_KEY, newFont);
   };
 
   if (!prefsLoaded || !fontsLoaded) {
